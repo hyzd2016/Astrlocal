@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 天线 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.2,3.6h1.6v4h-1.6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,1m-1.4,0a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0" />
+    <!-- 头部轮廓 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:fillColor="#00000000"
+        android:pathData="M7.6,7.6h8.8a2.2,2.2 0 0 1 2.2,2.2v6.2a2.2,2.2 0 0 1 -2.2,2.2h-8.8a2.2,2.2 0 0 1 -2.2,-2.2v-6.2a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <!-- 眼睛 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.2,10.6h1.8v2.2h-1.8zM13,10.6h1.8v2.2h-1.8z" />
+    <!-- 嘴 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.6,14.6h4.8v1.3h-4.8z" />
+</vector>

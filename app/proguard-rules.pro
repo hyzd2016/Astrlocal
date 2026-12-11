@@ -1,0 +1,3 @@
+-keep class com.astrlocal.ai.core.engine.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-dontwarn org.nanohttpd.**

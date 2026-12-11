@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AstrLocal</string>
+    <string name="access_service_label">AstrLocal 手机操控</string>
+    <string name="access_service_desc">允许 AstrLocal 读取当前屏幕上的文字与控件，并代替你点按、滑动、输入。只有你在这个应用里主动开启「操控手机」并下达任务时才会使用，内容不会上传到任何服务器。</string>
+</resources>
