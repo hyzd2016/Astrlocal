@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.CrashGuard
+import com.astrlocal.ai.ui.components.AccountAvatar
 import com.astrlocal.ai.ui.components.AuroraBackground
 import com.astrlocal.ai.ui.components.DividerLine
 import com.astrlocal.ai.ui.components.Dot
@@ -364,14 +365,18 @@ private fun SidePanel(
         ) {
             item(key = "brand") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AccentGradient),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("A", color = Color(0xFF0B0F18), fontWeight = FontWeight.Bold)
+                    if (account.loggedIn) {
+                        AccountAvatar(account.avatarPath, 40.dp)
+                    } else {
+                        Box(
+                            Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AccentGradient),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("A", color = Color(0xFF0B0F18), fontWeight = FontWeight.Bold)
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -379,7 +384,9 @@ private fun SidePanel(
                         Text(
                             if (account.loggedIn) account.displayName else "手机上的私有 AI",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Palette.TextFaint
+                            color = Palette.TextFaint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(

@@ -84,6 +84,7 @@ class AppContainer(context: Context) {
         if (settings.value.serverEnabled) startApi()
         autoLoad()
         if (settings.value.botEnabled && botStore.platforms.value.any { it.enabled }) startBot()
+        if (account.value.loggedIn) scope.launch { runCatching { account.refresh() } }
     }
 
     /** 网络校时：启动时一次，之后每 30 分钟一次（系统时钟跑偏时模型就会说错日期）。 */

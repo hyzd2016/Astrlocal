@@ -6,11 +6,21 @@
 AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 
 - 包名：`com.astrlocal.ai`
-- 版本：2.0.1（versionCode 25）
+- 版本：2.0.2（versionCode 26）
 - 最低系统：Android 8.0（API 26），**仅 arm64-v8a**
 - 推理：llama.cpp b12921 静态库 + JNI 进程内运行（CPU，纯离线）
 - 脚本：内置 CPython 3.12（Chaquopy，libpython3.12.so 在 APK 内）
 - 沙箱：内置 PRoot 5.1 + Alpine 3.20 minirootfs（4 MB，随包）
+
+## 2.0.2 更新（账号改存香港服务器 + 网页版账号页）
+
+| 项目 | 说明 |
+| --- | --- |
+| 账号后端 | 用户数据改存 AstrLocal 的香港服务器（https://astrlocal.zly.l.cd/account.php，SQLite，密码 password_hash 哈希），不再用 cat-email.cnplaymc.xyz |
+| 账号页 | 邮箱 + 密码注册 / 登录；登录后点账号头像或在浏览器打开账号页可改头像和用户名 |
+| 网页版账号页 | https://astrlocal.zly.l.cd/account.html —— 登录后可上传头像（png/jpg/webp/gif）和改用户名，手机端点头像自动打开网页 |
+| 侧边栏同步 | 侧边栏账号区显示头像 + 用户名；App 启动和点「刷新资料」会从服务器同步头像 / 用户名 |
+| 版本号 | 升级到 2.0.2（versionCode 26） |
 
 ## 2.0.1 更新（AstrLocal 账号）
 
