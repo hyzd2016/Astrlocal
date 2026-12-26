@@ -84,6 +84,7 @@ import com.astrlocal.ai.ui.components.DividerLine
 import com.astrlocal.ai.ui.components.Dot
 import com.astrlocal.ai.ui.components.GradientLine
 import com.astrlocal.ai.ui.components.Pill
+import com.astrlocal.ai.ui.components.UpdateDialog
 import com.astrlocal.ai.ui.screens.AccountScreen
 import com.astrlocal.ai.ui.screens.ApiScreen
 import com.astrlocal.ai.ui.screens.ChatScreen
@@ -131,6 +132,7 @@ enum class Screen(val title: String, val icon: ImageVector, val group: String) {
 fun AppRoot(container: AppContainer) {
     val settings by container.settings.state.collectAsState()
     val engine by container.engine.state.collectAsState()
+    val update by container.updater.available.collectAsState()
     var onboarded by rememberSaveable { mutableStateOf(settings.onboarded) }
     var screen by rememberSaveable { mutableStateOf(Screen.Models) }
     var drawerOpen by remember { mutableStateOf(false) }
@@ -187,6 +189,8 @@ fun AppRoot(container: AppContainer) {
     BackHandler(enabled = drawerOpen || screen != Screen.Chat) {
         if (drawerOpen) drawerOpen = false else screen = Screen.Chat
     }
+
+    update?.let { UpdateDialog(container, it) }
 
     AuroraBackground(background = settings.bgImage, dim = settings.bgDim) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {

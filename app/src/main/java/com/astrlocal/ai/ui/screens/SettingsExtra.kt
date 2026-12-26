@@ -65,6 +65,7 @@ import com.astrlocal.ai.ui.components.GhostButton
 import com.astrlocal.ai.ui.components.GlassCard
 import com.astrlocal.ai.ui.components.Pill
 import com.astrlocal.ai.ui.components.SectionHeader
+import com.astrlocal.ai.ui.components.PrimaryButton
 import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -347,6 +348,60 @@ fun AgentCard(container: AppContainer) {
 }
 
 /* ------------------------------------------------------------------ 关于 */
+
+@Composable
+fun UpdateCard(container: AppContainer) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val updater = container.updater
+    var checking by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    val currentVersion = remember { updater.currentVersionName }
+
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "应用更新",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = Palette.Text
+                )
+                Text(
+                    "当前版本 v$currentVersion · 启动时自动检查",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.TextFaint
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            PrimaryButton(
+                text = if (checking) "检查中…" else "检查更新",
+                enabled = !checking
+            ) {
+                checking = true
+                note = ""
+                scope.launch {
+                    val info = runCatching { updater.check() }.getOrNull()
+                    checking = false
+                    if (info == null) {
+                        if (container.updater.available.value == null) {
+                            note = "已是最新版本"
+                            Toast.makeText(ctx, "已经是最新版本", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+        if (note.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(note, style = MaterialTheme.typography.labelSmall, color = Palette.TextFaint)
+        }
+    }
+}
 
 @Composable
 fun AboutSection() {

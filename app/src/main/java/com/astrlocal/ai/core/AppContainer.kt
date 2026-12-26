@@ -31,6 +31,8 @@ class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
     val settings = SettingsStore(appContext)
     val account = AccountStore(appContext)
+    /** 应用更新：启动时检查 app-version.json，有新版本弹窗并应用内下载安装 */
+    val updater = UpdateChecker(appContext)
     val device = DeviceProfile.read(appContext)
     val models = ModelManager(appContext)
     val chat = ChatStore(appContext)
@@ -85,6 +87,7 @@ class AppContainer(context: Context) {
         autoLoad()
         if (settings.value.botEnabled && botStore.platforms.value.any { it.enabled }) startBot()
         if (account.value.loggedIn) scope.launch { runCatching { account.refresh() } }
+        scope.launch { runCatching { updater.check() } }
     }
 
     /** 网络校时：启动时一次，之后每 30 分钟一次（系统时钟跑偏时模型就会说错日期）。 */

@@ -6,11 +6,21 @@
 AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 
 - 包名：`com.astrlocal.ai`
-- 版本：2.0.2（versionCode 26）
+- 版本：2.0.3（versionCode 27）
 - 最低系统：Android 8.0（API 26），**仅 arm64-v8a**
 - 推理：llama.cpp b12921 静态库 + JNI 进程内运行（CPU，纯离线）
 - 脚本：内置 CPython 3.12（Chaquopy，libpython3.12.so 在 APK 内）
 - 沙箱：内置 PRoot 5.1 + Alpine 3.20 minirootfs（4 MB，随包）
+
+## 2.0.3 更新（应用内自动更新）
+
+| 项目 | 说明 |
+| --- | --- |
+| 自动检查 | 启动时后台读取 app-version.json（先香港服务器 https://astrlocal.zly.l.cd/app-version.json，再 GitHub 仓库根），有新版本自动弹窗 |
+| 更新弹窗 | 显示最新版本 / 当前版本 / 更新内容；点「立即更新」在应用内下载 APK 并调起系统安装（需允许安装未知应用） |
+| 手动检查 | 设置页底部新增「检查更新」 |
+| 发布文件 | 仓库根新增 app-version.json（version / versionCode / downloadUrl / downloadUrls / releaseNotes / forceUpdate） |
+| 版本号 | 升级到 2.0.3（versionCode 27） |
 
 ## 2.0.2 更新（账号改存香港服务器 + 网页版账号页）
 

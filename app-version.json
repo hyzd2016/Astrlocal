@@ -1,0 +1,14 @@
+{
+  "version": "2.0.3",
+  "versionCode": 27,
+  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk",
+  "downloadUrls": [
+    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk",
+    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk",
+    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk",
+    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk",
+    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.0.3/AstrLocal-2.0.3.apk"
+  ],
+  "releaseNotes": "新增应用内更新：启动时自动检查新版本，弹窗展示更新内容，点「立即更新」自动下载并安装（设置页也新增「检查更新」）。",
+  "forceUpdate": false
+}

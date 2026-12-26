@@ -537,6 +537,10 @@ fun SettingsScreen(container: AppContainer) {
         }
 
         item {
+            UpdateCard(container)
+        }
+
+        item {
             AboutSection()
         }
     }
