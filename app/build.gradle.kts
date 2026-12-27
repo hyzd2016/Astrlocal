@@ -3,12 +3,21 @@
 @file:Suppress("UnstableApiUsage")
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.chaquopy)
 }
+
+// 机器相关的配置放 gitignored 的 local.properties（和 sdk.dir 同一个文件），仓库里不留本机路径。
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+
+// 版本号统一由 app/version.json 控制（应用内更新检查读的也是这份文件）。
+val appVersionInfo = groovy.json.JsonSlurper().parse(file("version.json")) as Map<*, *>
 
 android {
     namespace = "com.astrlocal.ai"
@@ -32,8 +41,8 @@ android {
         applicationId = "com.astrlocal.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "2.1.0"
+        versionCode = (appVersionInfo["versionCode"] as Number).toInt()
+        versionName = appVersionInfo["version"] as String
 
         ndk {
             // 默认四个 ABI；只装了 arm64 的 prebuilt 库时，用环境变量 ASTR_ABIS=arm64-v8a 只编一个。
@@ -109,11 +118,12 @@ chaquopy {
         // 3.11 是最后一个四架构齐全的；为了保住四个 ABI 用 3.11。
         version = "3.11"
         // 构建期跑 pip 的本机 Python（Chaquopy 要求版本与目标 major.minor 一致且带 pip）。
-        // 环境变量 BUILD_PYTHON / CHAQUOPY_PYTHON 任选其一（BUILD_PYTHON 优先），都不设则回退 PATH 里的 python3.11。
-        // 例：$env:BUILD_PYTHON = 'C:\Python311\python.exe'（Windows）/ BUILD_PYTHON=python3.11
+        // 查找顺序：BUILD_PYTHON → CHAQUOPY_PYTHON → local.properties 的 astr.chaquopyPython →
+        // PATH 里的 python3.11。例：$env:BUILD_PYTHON = 'C:\Python311\python.exe'（Windows）。
         buildPython = listOf(
             System.getenv("BUILD_PYTHON")
                 ?: System.getenv("CHAQUOPY_PYTHON")
+                ?: localProps.getProperty("astr.chaquopyPython")?.trim()?.takeIf { it.isNotEmpty() }
                 ?: "python3.11"
         )
         pip {

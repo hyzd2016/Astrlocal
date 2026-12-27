@@ -31,7 +31,7 @@ class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
     val settings = SettingsStore(appContext)
     val account = AccountStore(appContext)
-    /** 应用更新：启动时检查 app-version.json，有新版本弹窗并应用内下载安装 */
+    /** 应用更新：启动时检查 version.json，有新版本弹窗并应用内下载安装 */
     val updater = UpdateChecker(appContext)
     val device = DeviceProfile.read(appContext)
     val models = ModelManager(appContext)

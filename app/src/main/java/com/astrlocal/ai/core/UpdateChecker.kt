@@ -16,7 +16,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** 远程 app-version.json 里的版本信息（与 chat_app 的格式对齐）。 */
+/** 远程 version.json 里的版本信息（与 chat_app 的格式对齐）。 */
 data class UpdateInfo(
     val version: String = "",
     val versionCode: Int = 0,
@@ -27,7 +27,7 @@ data class UpdateInfo(
 )
 
 /**
- * 应用更新：启动时后台静默检查 app-version.json，有新版本就弹更新窗；
+ * 应用更新：启动时后台静默检查 version.json，有新版本就弹更新窗；
  * 用户点「立即更新」后下载 APK 并调起系统安装（应用内更新）。
  *
  * 对齐 chat_app 的 update_service.dart / update_dialog.dart：
@@ -195,7 +195,7 @@ class UpdateChecker(context: Context) {
         /** 更新清单地址：香港服务器优先，GitHub raw 作备用。 */
         val CHECK_URLS = listOf(
             "https://astrlocal.zly.l.cd/app-version.json",
-            "https://raw.githubusercontent.com/hyzd2016/Astrlocal/main/app-version.json"
+            "https://raw.githubusercontent.com/hyzd2016/Astrlocal/main/app/version.json"
         )
     }
 }

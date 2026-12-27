@@ -236,7 +236,7 @@ object DevKit {
     /** 打 APK 的说明（App 里只能生成工程，编译要在电脑上）。 */
     fun apkGuide(): String = """
         # 在电脑上把工程编译成 APK
-        sdk.dir=D:/android-sdk        # local.properties
+        sdk.dir=<你的 SDK 路径>        # local.properties
         gradle wrapper --gradle-version 8.11.1
         ./gradlew assembleRelease
         # 签名
