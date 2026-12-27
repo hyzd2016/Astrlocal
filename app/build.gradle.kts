@@ -1,4 +1,4 @@
-// AGP 9 的新 DSL 里 externalNativeBuild / cmake 块仍标 @Incubating（接口会变但功能稳定），
+﻿// AGP 9 的新 DSL 里 externalNativeBuild / cmake 块仍标 @Incubating（接口会变但功能稳定），
 // 抑制 IDE 的「不稳定的 API 用法」提示；这是 CMake 配置的标准写法。
 @file:Suppress("UnstableApiUsage")
 
@@ -32,11 +32,14 @@ android {
         applicationId = "com.astrlocal.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "2.0.3"
+        versionCode = 28
+        versionName = "2.1.0"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            // 默认四个 ABI；只装了 arm64 的 prebuilt 库时，用环境变量 ASTR_ABIS=arm64-v8a 只编一个。
+            abiFilters += (System.getenv("ASTR_ABIS")
+                ?: "arm64-v8a,armeabi-v7a,x86,x86_64")
+                .split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
         }
 
         externalNativeBuild {
@@ -106,11 +109,20 @@ chaquopy {
         // 3.11 是最后一个四架构齐全的；为了保住四个 ABI 用 3.11。
         version = "3.11"
         // 构建期跑 pip 的本机 Python（Chaquopy 要求版本与目标 major.minor 一致且带 pip）。
-        // 原仓库 Windows 上写的是 C:/Users/Lenovo/.../python.exe；这台 Linux 系统只有
-        // Python 3.10，用 uv 装了 3.11（uv python install 3.11）。
-        buildPython = listOf("/home/forest/.local/share/uv/python/cpython-3.11-linux-x86_64-gnu/bin/python3.11")
+        // 环境变量 BUILD_PYTHON / CHAQUOPY_PYTHON 任选其一（BUILD_PYTHON 优先），都不设则回退 PATH 里的 python3.11。
+        // 例：$env:BUILD_PYTHON = 'C:\Python311\python.exe'（Windows）/ BUILD_PYTHON=python3.11
+        buildPython = listOf(
+            System.getenv("BUILD_PYTHON")
+                ?: System.getenv("CHAQUOPY_PYTHON")
+                ?: "python3.11"
+        )
         pip {
             // 纯 Python 包，构建期装进 APK；带 C 扩展的包装不上（没有交叉编译工具链）
+            // 国内网络下 pypi.org 容易卡死，默认走阿里云镜像（可用 PIP_INDEX_URL / PIP_TRUSTED_HOST 覆盖）
+            options(
+                "--index-url", System.getenv("PIP_INDEX_URL") ?: "https://mirrors.aliyun.com/pypi/simple/",
+                "--trusted-host", System.getenv("PIP_TRUSTED_HOST") ?: "mirrors.aliyun.com"
+            )
             install("requests")
             install("beautifulsoup4")
         }

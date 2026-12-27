@@ -9,12 +9,23 @@
 AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 
 - 包名：`com.astrlocal.ai`
-- 版本：2.0.3（versionCode 27）
+- 版本：2.1.0（versionCode 28）
 - 最低系统：Android 8.0（API 26），支持 **arm64-v8a / armeabi-v7a / x86_64 / x86**
 - 推理：llama.cpp b12921 静态库 + JNI 进程内运行（CPU，纯离线）
 - 脚本：内置 CPython 3.11（Chaquopy 17.2.0，libpython3.11.so 在 APK 内，四 ABI 都有）
 - 沙箱：内置 PRoot 5.1 + Alpine 3.20 minirootfs（4 MB，随包）
 - 构建：AGP 9.5.3（内置 Kotlin）· Gradle 9.9.4 · Kotlin 2.5.0 · JDK 17
+
+## 2.1.0 更新（工程现代化：新工具链 / 四 ABI 构建）
+
+| 项目 | 说明 |
+| --- | --- |
+| 构建 | AGP 9.5.3（内置 Kotlin）· Gradle 9.9.4 · Kotlin 2.5.0 · JDK 17；依赖版本统一到 `gradle/libs.versions.toml` |
+| 依赖 | Compose BOM 2025.10 · OkHttp 5.5.1 · coroutines 1.11 · androidx.core 1.19；compileSdk 37（targetSdk 仍 35） |
+| 脚本 | Chaquopy 17.2.0 + CPython 3.11（四个 ABI 的 libpython 都带）；构建期 Python 用 `BUILD_PYTHON` 指定（回退 PATH 里的 python3.11） |
+| 四 ABI | 编译配置已开放 armeabi-v7a / x86 / x86_64；本版 Release 先发 **arm64-v8a**，其它 ABI 待真机验证后补 |
+| 构建开关 | `ASTR_ABIS` 选 ABI（默认四个；例：`ASTR_ABIS=arm64-v8a`）；`PIP_INDEX_URL` 可换 pip 源（默认阿里云） |
+| 质量 | Android Lint 清零；OkHttp 5 / Compose 1.11 API 适配；2.0.3 的自动更新、账号、GBox 全部保留 |
 
 ## 2.0.3 更新（应用内自动更新）
 
