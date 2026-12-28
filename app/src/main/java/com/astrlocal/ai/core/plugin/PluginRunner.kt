@@ -2,6 +2,7 @@ package com.astrlocal.ai.core.plugin
 
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.ChatMessage
+import com.astrlocal.ai.core.net.HttpApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -577,29 +578,51 @@ class PluginRunner(private val container: AppContainer) {
         return PluginResult(text, plugin.buttons)
     }
 
+    /**
+     * http 来源：调一个公开接口。
+     *
+     * 2.2.0 起支持 method / body / headers（原来只会 GET），参数占位符在 URL 里按
+     * query 编码，在请求体里按原样塞——POST 一个 JSON 给接口时 `{"q":"{q}"}` 这种写法才对。
+     */
     private suspend fun httpSource(plugin: CustomPlugin, args: String): PluginResult {
         if (plugin.url.isBlank()) return PluginResult("这个插件没有配置 URL。", plugin.buttons, ok = false)
         val words = args.split(Regex("[\\s,，]+")).filter { it.isNotBlank() }
-        // 这几处编码包一层 Dispatchers.IO，是为了消掉 IDE 的
-        // 「可能在非阻塞上下文中使用阻塞调用」提示；run() 本身已经跑在
-        // Dispatchers.IO 里，这里算是双保险。
+        val encQ = withContext(Dispatchers.IO) { URLEncoder.encode(args, "UTF-8") }
+        val encCity = withContext(Dispatchers.IO) { URLEncoder.encode(words.getOrNull(0).orEmpty(), "UTF-8") }
+        val encDistrict = withContext(Dispatchers.IO) { URLEncoder.encode(words.getOrNull(1).orEmpty(), "UTF-8") }
         val url = plugin.url
-            .replace("{q}", withContext(Dispatchers.IO) {
-                URLEncoder.encode(args, "UTF-8")
-            })
-            .replace("{city}", withContext(Dispatchers.IO) {
-                URLEncoder.encode(words.getOrNull(0).orEmpty(), "UTF-8")
-            })
-            .replace("{district}",
-                withContext(Dispatchers.IO) {
-                    URLEncoder.encode(words.getOrNull(1).orEmpty(), "UTF-8")
-                })
-
-        val body = get(url) ?: return PluginResult("接口没有响应：$url", plugin.buttons, ok = false)
-        val factual = body.take(3000)
+            .replace("{q}", encQ)
+            .replace("{city}", encCity)
+            .replace("{district}", encDistrict)
+        val bodyText = plugin.body
+            .replace("{q}", args)
+            .replace("{city}", words.getOrNull(0).orEmpty())
+            .replace("{district}", words.getOrNull(1).orEmpty())
+        val headers = parseHeaders(plugin.headers)
+        val res = HttpApi.call(
+            url = url,
+            method = plugin.method,
+            headers = headers,
+            body = bodyText.ifBlank { null },
+            maxBytes = 200 * 1024
+        )
+        if (res.status <= 0) return PluginResult("接口没有响应：${res.error}\n$url", plugin.buttons, ok = false)
+        if (!res.ok) {
+            val bad = HttpApi.pretty(res.body, 600)
+            return PluginResult("接口返回 ${res.summary}\n$bad", plugin.buttons, ok = false)
+        }
+        val factual = if (res.contentType.contains("json")) HttpApi.pretty(res.body, 3000) else res.body.take(3000)
         val text = style(plugin, args, factual) ?: factual
         return PluginResult(text, plugin.buttons)
     }
+
+    /** 插件里的 headers 字段：每行一条 `键: 值`，空行和注释（# 开头）忽略。 */
+    private fun parseHeaders(raw: String): Map<String, String> = raw.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotBlank() && !it.startsWith("#") && it.contains(':') }
+        .map { line -> line.substringBefore(':').trim() to line.substringAfter(':').trim() }
+        .filter { it.first.isNotBlank() && it.second.isNotBlank() }
+        .toMap()
 
     private suspend fun modelOnly(plugin: CustomPlugin, args: String): PluginResult {
         if (args.isBlank()) return PluginResult(plugin.usage.ifBlank { "请输入 ${plugin.trigger} 内容" }, plugin.buttons, ok = false)

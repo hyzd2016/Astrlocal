@@ -32,6 +32,9 @@ data class CustomPlugin(
     val enabled: Boolean = true,
     val source: String = SOURCE_WEATHER,
     val url: String = "",
+    val method: String = "GET",           // http 来源：GET / POST / PUT / DELETE / PATCH / HEAD
+    val body: String = "",                // http 来源：POST 请求体，可含 {q}
+    val headers: String = "",             // http 来源：额外请求头，每行一条「键: 值」
     val style: String = "",
     val buttons: List<String> = listOf("刷新"),
     val builtin: Boolean = false,
@@ -49,7 +52,7 @@ data class CustomPlugin(
             SOURCE_WEATHER to "真实天气（Open-Meteo，免 Key）",
             SOURCE_SEARCH to "联网搜索（用设置里的搜索源）",
             SOURCE_MODEL to "模型自己答（不联网）",
-            SOURCE_HTTP to "自定义 URL（{q}/{city}/{district} 占位）"
+            SOURCE_HTTP to "自定义接口（GET/POST，{q}/{city}/{district} 占位）"
         )
 
         fun sourceLabel(id: String): String = SOURCES.firstOrNull { it.first == id }?.second ?: id
@@ -140,6 +143,9 @@ class CustomPluginStore(context: Context) {
         .put("enabled", p.enabled)
         .put("source", p.source)
         .put("url", p.url)
+        .put("method", p.method)
+        .put("body", p.body)
+        .put("headers", p.headers)
         .put("style", p.style)
         .put("buttons", JSONArray(p.buttons))
         .put("builtin", p.builtin)
@@ -160,6 +166,10 @@ class CustomPluginStore(context: Context) {
             enabled = o.optBoolean("enabled", true),
             source = o.optString("source", CustomPlugin.SOURCE_WEATHER),
             url = o.optString("url", ""),
+            method = o.optString("method", "GET").uppercase()
+                .takeIf { it in setOf("GET", "POST", "PUT", "DELETE", "PATCH", "HEAD") } ?: "GET",
+            body = o.optString("body", ""),
+            headers = o.optString("headers", ""),
             style = o.optString("style", ""),
             buttons = list,
             builtin = o.optBoolean("builtin", false),
@@ -195,6 +205,9 @@ class PluginDesigner(private val container: AppContainer) {
     "model"   模型自己回答（适合翻译、解释、创作，不需要联网）
     "http"    调用一个公开 HTTP 接口（必须同时给 url，用 {q} 表示用户输入的参数）
 - url: 仅 source=http 时填写，公开的 JSON 接口，含 {q} 占位符，例如 https://api.example.com/x?q={q}
+- method: 仅 source=http 时填写，GET 或 POST（默认 GET；查数据用 GET，提交用 POST）
+- body: 仅 source=http 且 method=POST 时填写，请求体（JSON 字符串，可含 {q}）
+- headers: 仅 source=http 时可选，每行一条「键: 值」，例如 Authorization: Bearer xxx
 - style: 给模型看的回答风格要求，例如「先用一句话给结论，再列三条要点，不要超过 120 字」
 - buttons: 字符串数组，回答下方的按钮，通常 ["刷新"] 或 ["刷新","复制"]，最多 2 个
 
@@ -259,6 +272,10 @@ class PluginDesigner(private val container: AppContainer) {
             desc = o.optString("desc", ""),
             source = source,
             url = url,
+            method = o.optString("method", "GET").uppercase()
+                .takeIf { it in setOf("GET", "POST", "PUT", "DELETE", "PATCH", "HEAD") } ?: "GET",
+            body = o.optString("body", ""),
+            headers = o.optString("headers", ""),
             style = o.optString("style", ""),
             buttons = buttons.ifEmpty { listOf("刷新") }
         )

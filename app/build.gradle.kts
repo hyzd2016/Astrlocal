@@ -1,4 +1,4 @@
-﻿// AGP 9 的新 DSL 里 externalNativeBuild / cmake 块仍标 @Incubating（接口会变但功能稳定），
+// AGP 9 的新 DSL 里 externalNativeBuild / cmake 块仍标 @Incubating（接口会变但功能稳定），
 // 抑制 IDE 的「不稳定的 API 用法」提示；这是 CMake 配置的标准写法。
 @file:Suppress("UnstableApiUsage")
 

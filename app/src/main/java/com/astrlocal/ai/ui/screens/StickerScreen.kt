@@ -57,6 +57,7 @@ import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.astrlocal.ai.core.vision.ImageKit
 import java.io.File
 
 private data class PendingAdd(
@@ -90,12 +91,14 @@ fun StickerScreen(container: AppContainer) {
                 busy = true
                 message = ""
                 runCatching {
-                    val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: error("读不到这张图片")
+                    val raw = withContext(Dispatchers.IO) {
+                        val input = context.contentResolver.openInputStream(uri) ?: error("读不到这张图片")
+                        input.use { ImageKit.readCapped(it, 8 * 1024 * 1024) }
                     }
-                    if (bytes.size > 4 * 1024 * 1024) error("图片太大（超过 4 MB）")
-                    val mime = context.contentResolver.getType(uri) ?: "image/png"
+                    if (raw.size > 8 * 1024 * 1024) error("图片太大（超过 8 MB）")
+                    val declared = context.contentResolver.getType(uri) ?: "image/png"
+                    // 入库前归一化：大图降到 1024 边。后面识图、预览、发送都只碰小图，不会 OOM
+                    val (bytes, mime) = withContext(Dispatchers.IO) { ImageKit.normalize(raw, declared, 1024) }
                     val naming = container.stickers.suggestName(bytes, mime)
                     pendingAdd = PendingAdd(bytes, mime, naming.name, naming.note)
                 }.onFailure { message = "添加失败：${it.message ?: "读图出错"}" }
@@ -229,8 +232,10 @@ fun StickerScreen(container: AppContainer) {
                         return@TextButton
                     }
                     scope.launch {
-                        val saved = container.stickers.add(add.bytes, add.mime, name, note, auto = false)
-                        message = if (saved == null) "保存失败" else "已添加「${saved.name}」"
+                        val saved = runCatching {
+                            container.stickers.add(add.bytes, add.mime, name, note, auto = false)
+                        }.getOrNull()
+                        message = if (saved == null) "保存失败：图片可能损坏，或存储空间不足" else "已添加「${saved.name}」"
                         pendingAdd = null
                     }
                 }) { Text("保存") }
@@ -322,7 +327,8 @@ private fun StickerCell(sticker: Sticker, file: File, onClick: () -> Unit) {
         ) {
             val bmp by produceState<ImageBitmap?>(null, file.absolutePath) {
                 value = withContext(Dispatchers.IO) {
-                    runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
+                    // 只解到 384 边：网格里不需要原图，省内存也省一次崩
+                    runCatching { ImageKit.decodeFile(file, 384)?.asImageBitmap() }.getOrNull()
                 }
             }
             val img = bmp
@@ -367,7 +373,7 @@ private fun StickerCell(sticker: Sticker, file: File, onClick: () -> Unit) {
 private fun StickerPreview(file: File, modifier: Modifier = Modifier) {
     val bmp by produceState<ImageBitmap?>(null, file.absolutePath) {
         value = withContext(Dispatchers.IO) {
-            runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
+            runCatching { ImageKit.decodeFile(file, 512)?.asImageBitmap() }.getOrNull()
         }
     }
     Box(modifier = modifier.clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {

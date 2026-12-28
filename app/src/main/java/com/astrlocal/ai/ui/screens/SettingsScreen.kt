@@ -317,6 +317,50 @@ fun SettingsScreen(container: AppContainer) {
                     overflow = TextOverflow.Ellipsis
                 )
 
+                // 2.2.0 网络调用：机器人自己出去拉数据（读链接 / 打接口）
+                Spacer(Modifier.height(14.dp))
+                Text("网络调用（机器人）", style = MaterialTheme.typography.titleSmall, color = Palette.Text)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("读链接", style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+                        Text(
+                            "发个网址给它，抓正文再回答；/fetch 链接 也可",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Palette.TextFaint
+                        )
+                    }
+                    Switch(
+                        checked = settings.netReadEnabled,
+                        onCheckedChange = { on ->
+                            container.settings.update { it.copy(netReadEnabled = on) }
+                        }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("调接口", style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+                        Text(
+                            "GET / POST 任意公开 HTTP 接口，返回 JSON；/api 地址 也可",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Palette.TextFaint
+                        )
+                    }
+                    Switch(
+                        checked = settings.netApiEnabled,
+                        onCheckedChange = { on ->
+                            container.settings.update { it.copy(netApiEnabled = on) }
+                        }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "只走 http/https，本机和局域网地址会被拦掉；单次响应最多读 256 KB，超时 30 秒。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.TextFaint
+                )
+
                 Spacer(Modifier.height(12.dp))
                 Text("搜索提供方", style = MaterialTheme.typography.titleSmall, color = Palette.Text)
                 Spacer(Modifier.height(8.dp))

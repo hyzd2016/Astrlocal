@@ -75,6 +75,9 @@ data class Settings(
     // 表情包（机器人）
     val stickerEnabled: Boolean = true,
     val stickerAutoCollect: Boolean = true,
+    // 网络调用（2.2.0）：机器人读链接 / 直连 HTTP 接口
+    val netReadEnabled: Boolean = true,
+    val netApiEnabled: Boolean = true,
     val searchProvider: String = "duckduckgo",
     val searchKey: String = "",
     val searchInstance: String = "",
@@ -175,6 +178,8 @@ class SettingsStore(context: Context) {
             botVisionEnabled = sp.getBoolean("botVisionEnabled", d.botVisionEnabled),
             stickerEnabled = sp.getBoolean("stickerEnabled", d.stickerEnabled),
             stickerAutoCollect = sp.getBoolean("stickerAutoCollect", d.stickerAutoCollect),
+            netReadEnabled = sp.getBoolean("netReadEnabled", d.netReadEnabled),
+            netApiEnabled = sp.getBoolean("netApiEnabled", d.netApiEnabled),
             searchProvider = sp.getString("searchProvider", d.searchProvider) ?: d.searchProvider,
             searchKey = sp.getString("searchKey", d.searchKey) ?: d.searchKey,
             searchInstance = sp.getString("searchInstance", d.searchInstance) ?: d.searchInstance,
@@ -231,6 +236,8 @@ class SettingsStore(context: Context) {
                 .putBoolean("botVisionEnabled", s.botVisionEnabled)
                 .putBoolean("stickerEnabled", s.stickerEnabled)
                 .putBoolean("stickerAutoCollect", s.stickerAutoCollect)
+                .putBoolean("netReadEnabled", s.netReadEnabled)
+                .putBoolean("netApiEnabled", s.netApiEnabled)
                 .putString("searchProvider", s.searchProvider)
                 .putString("searchKey", s.searchKey)
                 .putString("searchInstance", s.searchInstance)

@@ -2,6 +2,7 @@ package com.astrlocal.ai.core.bot
 
 import android.content.Context
 import android.net.Uri
+import com.astrlocal.ai.core.vision.ImageKit
 import com.astrlocal.ai.core.vision.Ocr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,26 +91,30 @@ class StickerStore(context: Context) {
     ): Sticker? = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (bytes.isEmpty()) return@withContext null
-            val hash = sha256(bytes)
+            // 入库前统一归一化（大图降到 1024 边）：群里自动收藏来的也可能是 4000px 截图，
+            // 存原图会让后面的解码/预览/发送一路冒险
+            val (safeBytes, safeMime) = runCatching { ImageKit.normalize(bytes, mime, 1024) }
+                .getOrDefault(bytes to mime)
+            val hash = sha256(safeBytes)
             _items.value.firstOrNull { it.hash == hash }?.let { return@withContext it }
             val ext = when {
-                mime.contains("gif") -> "gif"
-                mime.contains("webp") -> "webp"
-                mime.contains("png") -> "png"
-                mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
+                safeMime.contains("gif") -> "gif"
+                safeMime.contains("webp") -> "webp"
+                safeMime.contains("png") -> "png"
+                safeMime.contains("jpeg") || safeMime.contains("jpg") -> "jpg"
                 else -> "png"
             }
             if (!dir.exists()) dir.mkdirs()
             val id = UUID.randomUUID().toString().take(8)
             val filename = "$id.$ext"
-            val ok = runCatching { File(dir, filename).writeBytes(bytes) }.isSuccess
+            val ok = runCatching { File(dir, filename).writeBytes(safeBytes) }.isSuccess
             if (!ok) return@withContext null
             val clean = sanitizeName(name)
             val sticker = Sticker(
                 id = id,
                 name = uniqueName(clean.ifBlank { "表情包" }),
                 file = filename,
-                mime = mime.ifBlank { "image/$ext" },
+                mime = safeMime.ifBlank { "image/$ext" },
                 note = note.trim().take(120),
                 auto = auto,
                 createdAt = System.currentTimeMillis(),

@@ -13,6 +13,8 @@ import com.astrlocal.ai.core.SettingsStore
 import com.astrlocal.ai.core.Think
 import com.astrlocal.ai.core.WebSearch
 import com.astrlocal.ai.core.engine.LlamaEngine
+import com.astrlocal.ai.core.net.HttpApi
+import com.astrlocal.ai.core.net.WebFetch
 import com.astrlocal.ai.core.plugin.BotPluginBridge
 import com.astrlocal.ai.core.plugin.CustomPlugin
 import com.astrlocal.ai.core.plugin.Effort
@@ -447,6 +449,9 @@ class BotCore(
             }
         }
 
+        // 2.2.0：用户直接甩了一个链接就抓正文（网络调用第一档，见 core/net/WebFetch.kt）
+        val netBlock = readLinksBlock(text)
+
         // 模型没有时钟：把已网络校时的时间写进提示词，否则它会把「今天」说错
         // 鲸鲸人格：模型名里带 deepseek 时自动换语气（本地模型默认不注入，见设置）
         val modelName = target?.let { listOf(it.name, it.model, it.baseUrl).joinToString(" ") }
@@ -457,7 +462,7 @@ class BotCore(
             "\n\n【表情包】合适的时候可以在回复里写 [表情:名字] 发一张表情包，名字必须和下面完全一致；最多发 1 个，不要每句都用，也不要在回复里解释这个格式。可用表情：$stickerNames"
         else ""
         val composed = "当前时间：" + Clock.promptLine() + "。涉及日期、星期、时间的问题都以它为准。\n" +
-            personaText + kbBlock + webBlock + stickerBlock
+            personaText + kbBlock + webBlock + netBlock + stickerBlock
         val tuned = tunedSettings(composed)
 
         val raw: String
@@ -626,6 +631,13 @@ class BotCore(
             "agents" -> store.agents.value.joinToString("\n") { "· ${it.name}：${it.prompt.take(40)}" }
                 .ifBlank { "还没有子代理" }
 
+            // 2.2.0 网络调用：/fetch 读网页正文，/api 直接打 HTTP 接口
+            "fetch", "read", "读", "读网页", "网页" ->
+                if (settings.value.netReadEnabled) fetchCommand(arg) else "读链接功能关着，到「设置 → 网络调用」打开。"
+
+            "api", "http", "接口", "调用" ->
+                if (settings.value.netApiEnabled) apiCommand(arg) else "接口调用功能关着，到「设置 → 网络调用」打开。"
+
             "model", "模型" -> modelCommand(msg, arg)
 
             "time", "时间" -> Clock.stamp() + "\n（" + Clock.human() + "）\n时间来源：" + Clock.state.value.source
@@ -638,6 +650,96 @@ class BotCore(
             "whoami" -> "平台：${msg.platformName}\n会话：${msg.conversationName} (${msg.conversationId})\n用户：${msg.userName} (${msg.userId})\n群聊：${if (msg.isGroup) "是" else "否"}"
 
             else -> null
+        }
+    }
+
+    // ------------------------------------------------------------------ 网络调用（2.2.0）
+
+    /**
+     * 用户消息里带链接时，抓正文拼进提示词（最多 2 个，单页 2000 字）。
+     * 抓不到就明说「没读到」，比让模型凭标题瞎猜强。
+     */
+    private suspend fun readLinksBlock(text: String): String {
+        if (!settings.value.netReadEnabled) return ""
+        val urls = HttpApi.extractUrls(text, limit = 2)
+        if (urls.isEmpty()) return ""
+        val pages = runCatching { WebFetch.fetchAll(urls, perPage = 2000, limit = 2) }
+            .getOrDefault(emptyList())
+        if (pages.isEmpty()) {
+            log("warn", "链接抓取失败：${urls.joinToString(" ")}")
+            return "\n\n【网页正文】用户发了链接，但没能抓到内容（可能被反爬挡住、需要登录，或者内容全靠脚本渲染）。" +
+                "不要编造里面的内容；可以说你没读到，并请对方贴一下关键段落。"
+        }
+        log("info", "读链接 ${pages.size} 个（${pages.joinToString(" ") { it.status.toString() }}）")
+        return buildString {
+            append("\n\n【网页正文】下面是用户发的链接抓到的正文，回答时优先引用它，没写到的内容不要编：\n")
+            pages.forEachIndexed { i, p ->
+                append("\n[").append(i + 1).append("] ").append(p.header)
+                if (p.note.isNotBlank()) append("（").append(p.note).append("）")
+                append("\n").append(p.text.trim()).append("\n")
+            }
+        }
+    }
+
+    /** /fetch <链接>：把正文直接发回去，不过模型；也可以让模型读完再回答（直接发链接即可）。 */
+    private suspend fun fetchCommand(arg: String): String {
+        val url = HttpApi.extractUrls(arg, 1).firstOrNull()
+            ?: HttpApi.normalizeUrl(arg.substringBefore(' '))
+            ?: return "用法：/fetch https://example.com\n（也可以直接把链接发给我，我会读了再回答）"
+        val page = runCatching { WebFetch.fetch(url, 1600) }.getOrNull()
+            ?: return "抓不到 $url（网络不通、需要登录或被反爬挡住了）"
+        return buildString {
+            append("「").append(page.title.ifBlank { url }).append("」\n")
+            append(page.url).append("\n")
+            append(if (page.status > 0) "HTTP ${page.status}" else "无响应")
+            append(" · ").append(page.contentType.ifBlank { "未知类型" })
+            if (page.note.isNotBlank()) append(" · ").append(page.note)
+            append("\n\n").append(page.text.trim())
+        }
+    }
+
+    /**
+     * /api GET <url> [body] · /api POST <url> {json}
+     * 直接打一个 HTTP 接口，把状态码、耗时、响应体整理回来。
+     */
+    private suspend fun apiCommand(arg: String): String {
+        if (arg.isBlank()) {
+            return "用法：\n/api https://api.example.com/xx\n/api POST https://api.example.com/xx {\"a\":1}\n" +
+                "支持 GET / POST / PUT / DELETE / HEAD / PATCH，JSON 响应会自动缩进。"
+        }
+        val methods = setOf("GET", "POST", "PUT", "DELETE", "HEAD", "PATCH")
+        val firstSpace = arg.indexOf(' ')
+        val head = if (firstSpace < 0) arg.trim() else arg.substring(0, firstSpace).trim()
+        val rest = if (firstSpace < 0) "" else arg.substring(firstSpace + 1).trim()
+        val method = head.uppercase().takeIf { it in methods }
+        val urlPart: String
+        var bodyPart: String
+        if (method != null) {
+            val sp = rest.indexOf(' ')
+            urlPart = if (sp < 0) rest else rest.substring(0, sp)
+            bodyPart = if (sp < 0) "" else rest.substring(sp + 1).trim()
+        } else {
+            urlPart = head
+            bodyPart = rest
+            // 允许「/api url POST {json}」这种写反的顺序
+            val verb = bodyPart.split(' ').firstOrNull().orEmpty().uppercase()
+            if (verb in methods) bodyPart = bodyPart.substringAfter(' ', "").trim()
+        }
+        val target = HttpApi.normalizeUrl(urlPart)
+            ?: return "地址不合法：$urlPart（只支持 http/https，且不访问内网）"
+        val verb = method ?: "GET"
+        val res = HttpApi.call(
+            url = target,
+            method = verb,
+            body = bodyPart.ifBlank { null },
+            maxBytes = 256 * 1024
+        )
+        if (res.status <= 0) return "调用失败：${res.error}\n$target"
+        return buildString {
+            append(verb).append(' ').append(target).append('\n')
+            append(res.summary)
+            if (res.truncated) append(" · 响应已截断")
+            append("\n\n").append(HttpApi.pretty(res.body, 1500))
         }
     }
 
@@ -770,6 +872,8 @@ class BotCore(
         append("/persona [名字] 查看或切换人格\n/kb [关键词] 查询知识库\n")
         append("/ask 子代理名 问题 交给子代理回答\n/agents 子代理列表\n")
         append("/model 模型列表 / 切换（/model 提供商 模型名 或 /model 序号）\n/stats 运行状态\n/time 当前时间\n/calc 表达式 计算\n/whoami 会话信息\n")
+        append("/fetch 链接 抓网页正文（直接发链接也行，会读了再回答）\n")
+        append("/api GET 地址 / /api POST 地址 {json} 直连 HTTP 接口\n")
         // 自定义插件（含内置的 /天气）——之前这里漏了，用户以为插件没生效
         val customs = plugins?.store?.plugins?.value.orEmpty().filter { it.enabled }
         if (customs.isNotEmpty()) {

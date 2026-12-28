@@ -1,14 +1,14 @@
 {
-  "version": "2.1.0",
-  "versionCode": 28,
-  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk",
+  "version": "2.2.0",
+  "versionCode": 29,
+  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk",
   "downloadUrls": [
-    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk",
-    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk",
-    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk",
-    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk",
-    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk"
+    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk",
+    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk",
+    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk",
+    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk",
+    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.2.0/AstrLocal-2.2.0.apk"
   ],
-  "releaseNotes": "工程现代化：AGP 9.5.3 / Gradle 9.9.4 / Kotlin 2.5 / Compose 2025.10 / OkHttp 5.5.1，Chaquopy 17.2 + Python 3.11；compileSdk 37；四 ABI 构建能力已开放（本版仍发 arm64-v8a）。",
+  "releaseNotes": "机器人新增网络调用：对话里贴的链接自动抓正文，/fetch 手动读网页，/api 可直接 GET/POST 外部接口；自定义插件新增 method / body / headers。修复上传表情包点保存会闪退（大图等比缩到 1024 再存，列表与预览改为抽样解码）。设置页新增「网络调用（机器人）」开关，可分别关掉读链接与调接口。",
   "forceUpdate": false
 }
