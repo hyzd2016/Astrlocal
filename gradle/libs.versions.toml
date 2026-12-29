@@ -14,7 +14,7 @@ okhttp = "5.5.1"
 coroutines = "1.11.0"
 nanohttpd = "2.3.1"
 
-mlkitText = "16.0.0"
+mlkitText = "16.0.1"
 mlkitLabeling = "17.0.9"
 
 chaquopy = "17.2.0"

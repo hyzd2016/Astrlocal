@@ -31,3 +31,8 @@ target_link_libraries(astrl
     log
     m
     dl)
+
+# 16KB page size 对齐：64 位 ABI NDK r28 已经默认 0x4000；32 位 ABI（armv7/x86）默认还是 0x1000，
+# 显式指定 max-page-size 让 loong 链接出来的 libastrl.so 也对齐到 16KB
+# （16KB 页设备并不跑 32 位 ABI，这里只是能对的尽量对上）。
+target_link_options(astrl PRIVATE "-Wl,-z,max-page-size=16384")
