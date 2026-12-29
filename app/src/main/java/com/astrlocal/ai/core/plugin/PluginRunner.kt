@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.plugin
 
+import com.astrlocal.ai.core.CleartextPolicy
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.ChatMessage
 import com.astrlocal.ai.core.net.HttpApi
@@ -28,7 +29,7 @@ data class PluginResult(
  */
 class PluginRunner(private val container: AppContainer) {
 
-    private val http = OkHttpClient.Builder()
+    private val http = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()

@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -69,6 +70,7 @@ class BotCore(
 
     private val runtimes = LinkedHashMap<String, BotPlatform>()
     private val memory = HashMap<String, ArrayDeque<Turn>>()
+    private val memoryFile = File(context.filesDir, "bot-memory.json")
 
     /** 自定义插件（用户自己写或 AI 生成）的执行桥；AppContainer 启动时注入。 */
     var plugins: BotPluginBridge? = null
@@ -93,6 +95,10 @@ class BotCore(
 
     companion object {
         private const val MAX_HISTORY = 16
+    }
+
+    init {
+        loadMemory()
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -178,6 +184,7 @@ class BotCore(
         runtimes.values.filterIsInstance<WebChatPlatform>().firstOrNull()
 
     fun stop() {
+        saveMemory()
         runtimes.values.forEach { runCatching { it.stop() } }
         runtimes.clear()
         runCatching { httpServer?.stop() }
@@ -214,6 +221,42 @@ class BotCore(
         _logs.value = emptyList()
         _traffic.value = emptyList()
     }
+
+    /** 会话记忆落盘：只放内存的话，应用一重启上下文就没了（bot-memory.json）。 */
+    private fun loadMemory() {
+        runCatching {
+            if (!memoryFile.isFile) return
+            val arr = JSONArray(memoryFile.readText())
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val key = o.optString("key")
+                val list = o.optJSONArray("turns") ?: continue
+                if (key.isEmpty()) continue
+                val turns = ArrayDeque<Turn>()
+                for (j in 0 until list.length()) {
+                    val t = list.optJSONObject(j) ?: continue
+                    turns.addLast(Turn(t.optString("role"), t.optString("content")))
+                }
+                if (turns.isNotEmpty()) memory[key] = turns
+            }
+        }.onFailure { log("warn", "读取会话记忆失败：${it.message}") }
+    }
+
+    private fun saveMemory() {
+        runCatching {
+            val arr = JSONArray()
+            for ((key, turns) in memory) {
+                if (turns.isEmpty()) continue
+                val list = JSONArray()
+                for (t in turns) list.put(JSONObject().put("role", t.role).put("content", t.content))
+                arr.put(JSONObject().put("key", key).put("turns", list))
+            }
+            memoryFile.writeText(arr.toString())
+        }.onFailure { log("warn", "保存会话记忆失败：${it.message}") }
+    }
+
+    /** 公平运存 KILL：把会话记忆立刻落盘（系统结束进程前调用）。 */
+    fun flushMemory() = saveMemory()
 
     // ------------------------------------------------------------------ inbound
 
@@ -463,7 +506,7 @@ class BotCore(
         else ""
         val composed = "当前时间：" + Clock.promptLine() + "。涉及日期、星期、时间的问题都以它为准。\n" +
             personaText + kbBlock + webBlock + netBlock + stickerBlock
-        val tuned = tunedSettings(composed)
+        val tuned = tunedSettings(composed, target)
 
         val raw: String
         if (gboxApp != null) {
@@ -505,6 +548,7 @@ class BotCore(
         turns.addLast(Turn("user", labeled))
         turns.addLast(Turn("assistant", reply))
         while (turns.size > MAX_HISTORY) turns.removeFirst()
+        saveMemory()
 
         return reply.ifBlank { "（没想出内容，换个说法试试）" }
     }
@@ -556,14 +600,24 @@ class BotCore(
         }
     }
 
-    private fun tunedSettings(system: String): Settings {
+    private fun tunedSettings(system: String, remote: RemoteEndpoint? = null): Settings {
         val base = settings.value
         val sys = if (!base.thinkingEnabled && system.isNotBlank()) "$system\n\n/no_think" else system
-        // 机器人回复按聊天气泡的尺寸收紧，但「推理力度」仍然生效（档位低就更短）
-        val scaled = Effort.tune(base, base.effortLevel)
+        // 机器人回复按聊天气泡的尺寸收紧，但「推理力度」仍然生效（档位低就更短）。
+        // 云端端点有自己的一套上限（默认 4k）：不再按本地小模型的 64..384 钳，
+        // 否则云端机器人永远只能吐三百来个 token。
+        val scaled = if (remote != null) {
+            Effort.tune(
+                base, base.effortLevel,
+                baseMaxTokens = remote.effectiveMaxTokens,
+                cap = remote.effectiveMaxTokens
+            )
+        } else {
+            Effort.tune(base, base.effortLevel)
+        }
         return scaled.copy(
             systemPrompt = sys,
-            maxTokens = scaled.maxTokens.coerceIn(64, 384),
+            maxTokens = if (remote != null) scaled.maxTokens else scaled.maxTokens.coerceIn(64, 384),
             temperature = if (scaled.temperature <= 0f) 0.7f else scaled.temperature
         )
     }
@@ -581,6 +635,7 @@ class BotCore(
             "ping" -> if (pluginOn("cmd_ping")) pingText(msg) else null
             "reset", "清空" -> if (pluginOn("cmd_reset")) {
                 memory.remove("${msg.platformId}:${msg.conversationId}")
+                saveMemory()
                 "已清空本会话上下文。"
             } else null
 

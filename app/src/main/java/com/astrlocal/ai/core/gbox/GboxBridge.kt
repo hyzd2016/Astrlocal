@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.gbox
 
+import com.astrlocal.ai.core.CleartextPolicy
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -44,7 +45,7 @@ object GboxBridge {
         GboxApp("deepseek", "com.deepseek.chat", "DeepSeek")
     )
 
-    private val http = OkHttpClient.Builder()
+    private val http = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
         .build()

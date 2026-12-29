@@ -27,7 +27,7 @@ object ModelScope {
     const val WEB = "https://www.modelscope.cn"
 
     val http: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)

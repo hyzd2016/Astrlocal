@@ -90,6 +90,30 @@ class AppContainer(context: Context) {
         scope.launch { runCatching { updater.check() } }
     }
 
+    // ------------------------------------------------------------------ 公平运存（ITGSA）
+
+    private fun usedMemoryBytes(): Long =
+        Runtime.getRuntime().let { it.totalMemory() - it.freeMemory() }
+
+    /** TRIM（内存预警）：释放可重建的缓存（知识库内存索引）+ 显式 GC；返回给系统的回执说明。 */
+    fun onFairMemoryTrim(): String {
+        val before = usedMemoryBytes()
+        runCatching { knowledge.trimMemory() }
+        runCatching { System.gc() }
+        val freed = (before - usedMemoryBytes()).coerceAtLeast(0L)
+        val mb = freed / (1024 * 1024)
+        engine.log("公平运存 TRIM：释放约 ${mb}MB（知识库内存索引 + GC）")
+        return "trimmed ~${mb}MB"
+    }
+
+    /** KILL（系统即将结束进程）：保存现场——会话记忆落盘，返回回执。 */
+    fun onFairMemoryKill(): String {
+        runCatching { bot.flushMemory() }
+            .onFailure { engine.log("公平运存 KILL：会话记忆落盘失败：${it.message}") }
+        engine.log("公平运存 KILL：现场已保存")
+        return "saved"
+    }
+
     /** 网络校时：启动时一次，之后每 30 分钟一次（系统时钟跑偏时模型就会说错日期）。 */
     fun syncClock(force: Boolean = false) {
         scope.launch {

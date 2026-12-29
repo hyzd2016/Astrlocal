@@ -53,7 +53,7 @@ object Clock {
     val state: StateFlow<ClockState> = _state.asStateFlow()
 
     private val http by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
             .build()

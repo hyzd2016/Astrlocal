@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -185,7 +186,7 @@ fun ChatScreen(
             }
         }
     }
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
                 // 一路认字、一路认物品/动物；两条都很快（端侧模型，离线）
@@ -624,7 +625,7 @@ fun ChatScreen(
                 Column {
                     AttachOption(Icons.Rounded.CameraAlt, "图片", "先认出图里的文字，再交给模型") {
                         showAttach = false
-                        imagePicker.launch("image/*")
+                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                     Spacer(Modifier.height(6.dp))
                     AttachOption(Icons.Rounded.Description, "文件", "支持 txt / md / json / csv / 代码等文本") {

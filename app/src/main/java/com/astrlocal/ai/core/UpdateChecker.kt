@@ -47,7 +47,7 @@ class UpdateChecker(context: Context) {
     val message: StateFlow<String> = _message.asStateFlow()
 
     private val http: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()

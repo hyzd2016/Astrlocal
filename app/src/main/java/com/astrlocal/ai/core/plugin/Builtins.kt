@@ -96,10 +96,22 @@ object Effort {
 
     fun title(level: Int): String = band(level).title
 
-    /** 把档位套进设置：只动 maxTokens / temperature，其余原样保留。 */
-    fun tune(cfg: Settings, level: Int = cfg.effortLevel): Settings {
+    /**
+     * 把档位套进设置：只动 maxTokens / temperature，其余原样保留。
+     *
+     * @param baseMaxTokens 力度倍率的基准值；null = 用 [Settings.maxTokens]（本地模型）。
+     *   云端端点传它自己的 maxTokens 上限，别再被本地那套 2048 钳住。
+     * @param cap maxTokens 上限（本地默认 2048；云端传端点的 maxTokens）。
+     */
+    fun tune(
+        cfg: Settings,
+        level: Int = cfg.effortLevel,
+        baseMaxTokens: Int? = null,
+        cap: Int = 2048
+    ): Settings {
         val idx = level.coerceIn(MIN, MAX) - 1
-        val maxTokens = (cfg.maxTokens * tokenFactor[idx]).roundToInt().coerceIn(96, 2048)
+        val base = baseMaxTokens ?: cfg.maxTokens
+        val maxTokens = (base * tokenFactor[idx]).roundToInt().coerceIn(96, cap.coerceAtLeast(96))
         val temperature = (cfg.temperature + tempDelta[idx]).coerceIn(0.05f, 1.30f)
         return cfg.copy(maxTokens = maxTokens, temperature = temperature)
     }

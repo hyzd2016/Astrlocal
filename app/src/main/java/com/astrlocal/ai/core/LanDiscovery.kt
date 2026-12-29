@@ -346,7 +346,7 @@ class LanDiscovery(private val context: Context) {
 
     /** 探针用的客户端只建一次：够短的超时，扫不活的 IP 不至于拖住整轮。 */
     private val probeClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(PROBE_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             .readTimeout(PROBE_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             .callTimeout(PROBE_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)

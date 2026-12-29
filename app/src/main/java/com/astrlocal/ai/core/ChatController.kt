@@ -159,17 +159,29 @@ class ChatController(private val container: AppContainer) {
             val isRemote = endpoint != null
             val whale = WhalePersona.applied(modelName, isRemote, cfg)
             val persona = WhalePersona.compose(cfg.systemPrompt, modelName, isRemote, cfg)
-            val tuned = Effort.tune(cfg, cfg.effortLevel).copy(
-                systemPrompt = timeLine + "\n" + persona + Effort.hint(cfg.effortLevel) + extraSystem
-            )
+            // 云端端点用自己的 maxTokens 上限（默认 4k）与上下文预算（默认 32k），
+            // 不再被本地模型那套 ctxSize / 2048 钳住
+            val tuned = (
+                if (endpoint != null) {
+                    Effort.tune(
+                        cfg, cfg.effortLevel,
+                        baseMaxTokens = endpoint.effectiveMaxTokens,
+                        cap = endpoint.effectiveMaxTokens
+                    )
+                } else {
+                    Effort.tune(cfg, cfg.effortLevel)
+                }
+                ).copy(
+                    systemPrompt = timeLine + "\n" + persona + Effort.hint(cfg.effortLevel) + extraSystem
+                )
 
             var workHistory = history
             var packedDropped = 0
             if (cfg.contextPackEnabled) {
-                val ctxTokens = if (container.engine.state.value.nCtx > 0) {
-                    container.engine.state.value.nCtx
-                } else {
-                    cfg.ctxSize
+                val ctxTokens = when {
+                    endpoint != null -> endpoint.effectiveCtx
+                    container.engine.state.value.nCtx > 0 -> container.engine.state.value.nCtx
+                    else -> cfg.ctxSize
                 }
                 val budgetChars = (ctxTokens - tuned.maxTokens).coerceAtLeast(256) * 2
                 val packed = ContextPacker.pack(history, budgetChars)
