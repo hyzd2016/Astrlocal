@@ -1,6 +1,6 @@
 package com.astrlocal.ai.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,10 +71,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.CrashGuard
@@ -104,6 +108,7 @@ import com.astrlocal.ai.ui.screens.SubAgentScreen
 import com.astrlocal.ai.ui.theme.AccentGradient
 import com.astrlocal.ai.ui.theme.AccentGradientSoft
 import com.astrlocal.ai.ui.theme.Palette
+import kotlinx.coroutines.CancellationException
 
 enum class Screen(val title: String, val icon: ImageVector, val group: String) {
     Chat("对话", Icons.Rounded.ChatBubbleOutline, "工作区"),
@@ -184,81 +189,131 @@ fun AppRoot(container: AppContainer) {
         return
     }
 
-    BackHandler(enabled = drawerOpen || screen != Screen.Chat) {
-        if (drawerOpen) drawerOpen = false else screen = Screen.Chat
-    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // 宽屏（平板 / 折叠展开 / 分屏）：窗口宽度 ≥ 600dp 时侧栏常驻、内容限宽居中
+        val wide = maxWidth >= 600.dp
 
-    update?.let { UpdateDialog(container, it) }
-
-    AuroraBackground(background = settings.bgImage, dim = settings.bgDim) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            TopBar(screen = screen, engineLoaded = engine.loaded, onMenu = { drawerOpen = true })
-            GradientLine(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(1.dp)
-            )
-            Box(Modifier.fillMaxSize()) {
-                when (screen) {
-                    Screen.Chat -> ChatScreen(
-                        container = container,
-                        onOpenDrawer = { drawerOpen = true },
-                        onManageModels = { screen = Screen.Models }
-                    )
-                    Screen.Models -> ModelHubScreen(container, onGoChat = { screen = Screen.Chat })
-                    Screen.Api -> ApiScreen(container)
-                    Screen.Console -> ConsoleScreen(container)
-                    Screen.Settings -> SettingsScreen(container)
-                    Screen.Account -> AccountScreen(container)
-                    Screen.Platforms -> PlatformsScreen(container)
-                    Screen.Plugins -> PluginsScreen(container)
-                    Screen.Persona -> PersonaScreen(container)
-                    Screen.Knowledge -> KnowledgeScreen(container)
-                    Screen.Cron -> CronScreen(container)
-                    Screen.SubAgent -> SubAgentScreen(container)
-                    Screen.Stickers -> StickerScreen(container)
-                    Screen.Gbox -> GboxScreen(container)
-                    Screen.Developers -> DevOptionsScreen(container)
-                    Screen.Dev -> DevScreen(container)
-                    Screen.Sandbox -> SandboxScreen(container) { screen = Screen.Chat }
-                }
+        // 预测性返回手势（Android 13+，manifest 里已开 enableOnBackInvokedCallback）：
+        // 手势进行中 progress 从 0 到 1，界面跟手做「退回」效果；完成才真的退出当前页，取消则回弹。
+        var backProgress by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(wide) { if (wide) drawerOpen = false }
+        PredictiveBackHandler(enabled = (!wide && drawerOpen) || screen != Screen.Chat) { events ->
+            try {
+                events.collect { backProgress = it.progress }
+                backProgress = 0f
+                if (!wide && drawerOpen) drawerOpen = false else screen = Screen.Chat
+            } catch (_: CancellationException) {
+                backProgress = 0f
             }
         }
 
-        // scrim
-        AnimatedVisibility(
-            visible = drawerOpen,
-            enter = fadeIn(tween(180)),
-            exit = fadeOut(tween(160))
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable { drawerOpen = false }
-            )
-        }
+        update?.let { UpdateDialog(container, it) }
 
-        // right side drawer
-        AnimatedVisibility(
-            visible = drawerOpen,
-            enter = slideInHorizontally(tween(260)) { it },
-            exit = slideOutHorizontally(tween(220)) { it },
-            modifier = Modifier.align(Alignment.CenterEnd)
-        ) {
-            SidePanel(
-                container = container,
-                current = screen,
-                onSelect = { drawerOpen = false; screen = it },
-                onClose = { drawerOpen = false }
-            )
+        AuroraBackground(background = settings.bgImage, dim = settings.bgDim) {
+            Row(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().statusBarsPadding()
+                        .graphicsLayer {
+                            // 返回手势跟手缩放／淡出（只读 backProgress，不触发重组，只重绘）
+                            val p = backProgress
+                            scaleX = 1f - 0.05f * p
+                            scaleY = 1f - 0.05f * p
+                            alpha = 1f - 0.2f * p
+                        }
+                ) {
+                    TopBar(
+                        screen = screen,
+                        engineLoaded = engine.loaded,
+                        onMenu = { drawerOpen = true },
+                        showMenu = !wide
+                    )
+                    GradientLine(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .height(1.dp)
+                    )
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        // 宽屏时内容限宽 860dp 居中，避免一行拉太长
+                        Box(Modifier.widthIn(max = 860.dp).fillMaxSize()) {
+                            when (screen) {
+                                Screen.Chat -> ChatScreen(
+                                    container = container,
+                                    onOpenDrawer = { drawerOpen = true },
+                                    onManageModels = { screen = Screen.Models }
+                                )
+                                Screen.Models -> ModelHubScreen(container, onGoChat = { screen = Screen.Chat })
+                                Screen.Api -> ApiScreen(container)
+                                Screen.Console -> ConsoleScreen(container)
+                                Screen.Settings -> SettingsScreen(container)
+                                Screen.Account -> AccountScreen(container)
+                                Screen.Platforms -> PlatformsScreen(container)
+                                Screen.Plugins -> PluginsScreen(container)
+                                Screen.Persona -> PersonaScreen(container)
+                                Screen.Knowledge -> KnowledgeScreen(container)
+                                Screen.Cron -> CronScreen(container)
+                                Screen.SubAgent -> SubAgentScreen(container)
+                                Screen.Stickers -> StickerScreen(container)
+                                Screen.Gbox -> GboxScreen(container)
+                                Screen.Developers -> DevOptionsScreen(container)
+                                Screen.Dev -> DevScreen(container)
+                                Screen.Sandbox -> SandboxScreen(container) { screen = Screen.Chat }
+                            }
+                        }
+                    }
+                }
+
+                // 宽屏：侧栏常驻（不再用抽屉），点条目直接切页
+                if (wide) {
+                    Box(Modifier.fillMaxHeight().width(320.dp)) {
+                        SidePanel(
+                            container = container,
+                            current = screen,
+                            onSelect = { drawerOpen = false; screen = it },
+                            onClose = { drawerOpen = false },
+                            fixedWidth = 320.dp
+                        )
+                    }
+                }
+            }
+
+            // scrim（仅窄屏抽屉模式）
+            AnimatedVisibility(
+                visible = !wide && drawerOpen,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(160))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable { drawerOpen = false }
+                )
+            }
+
+            // right side drawer（仅窄屏）
+            AnimatedVisibility(
+                visible = !wide && drawerOpen,
+                enter = slideInHorizontally(tween(260)) { it },
+                exit = slideOutHorizontally(tween(220)) { it },
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
+                // 抽屉也跟手向右滑出
+                Box(Modifier.graphicsLayer { translationX = backProgress * size.width }) {
+                    SidePanel(
+                        container = container,
+                        current = screen,
+                        onSelect = { drawerOpen = false; screen = it },
+                        onClose = { drawerOpen = false }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TopBar(screen: Screen, engineLoaded: Boolean, onMenu: () -> Unit) {
+private fun TopBar(screen: Screen, engineLoaded: Boolean, onMenu: () -> Unit, showMenu: Boolean = true) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -304,16 +359,18 @@ private fun TopBar(screen: Screen, engineLoaded: Boolean, onMenu: () -> Unit) {
                 color = Palette.TextFaint
             )
         }
-        IconButton(onClick = onMenu) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Menu, "菜单", tint = Palette.Text, modifier = Modifier.size(20.dp))
+        if (showMenu) {
+            IconButton(onClick = onMenu) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Menu, "菜单", tint = Palette.Text, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }
@@ -329,7 +386,8 @@ private fun SidePanel(
     container: AppContainer,
     current: Screen,
     onSelect: (Screen) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    fixedWidth: Dp? = null
 ) {
     val settings by container.settings.state.collectAsState()
     val engine by container.engine.state.collectAsState()
@@ -342,7 +400,7 @@ private fun SidePanel(
     val api = container.api
 
     BoxWithConstraints(Modifier.fillMaxHeight()) {
-        val panelWidth = if (maxWidth < 400.dp) maxWidth * 0.94f else 320.dp
+        val panelWidth = fixedWidth ?: if (maxWidth < 400.dp) maxWidth * 0.94f else 320.dp
         val groups = Screen.entries.filter { s ->
             when (s) {
                 Screen.Gbox -> settings.gboxExperimental

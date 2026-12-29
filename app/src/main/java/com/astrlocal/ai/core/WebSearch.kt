@@ -53,7 +53,7 @@ object WebProviders {
  * 绝不能因为它把整轮对话搞崩。
  */
 class WebSearch(
-    private val http: OkHttpClient = OkHttpClient.Builder()
+    private val http: OkHttpClient = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .build()

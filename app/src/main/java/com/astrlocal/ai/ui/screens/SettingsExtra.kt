@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -172,7 +173,7 @@ fun BackgroundCard(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { Backgrounds.save(context, uri) }
@@ -237,7 +238,7 @@ fun BackgroundCard(container: AppContainer) {
             Spacer(Modifier.height(10.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GhostButton("从相册选择") { picker.launch("image/*") }
+            GhostButton("从相册选择") { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             if (settings.bgImage) {
                 GhostButton("清除背景") {
                     Backgrounds.clear(context)

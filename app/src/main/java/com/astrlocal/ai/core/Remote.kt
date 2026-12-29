@@ -27,7 +27,11 @@ data class RemoteEndpoint(
     val apiKey: String = "",
     val model: String = "local",
     val source: String = "cloud",   // "cloud" | "lan" | "pair"
-    val addedAt: Long = System.currentTimeMillis()
+    val addedAt: Long = System.currentTimeMillis(),
+    /** 云端上下文预算（tokens）；0 = 用默认 [DEFAULT_CTX]。不再跟本地引擎的 nCtx 走。 */
+    val ctxSize: Int = 0,
+    /** 云端单次回复上限（tokens）；0 = 用默认 [DEFAULT_MAX_TOKENS]。 */
+    val maxTokens: Int = 0
 ) {
     /** One list row title: name plus host; falls back to the host when the name is blank. */
     val display: String get() = if (name.isBlank()) hostLabel else "$name · $hostLabel"
@@ -49,7 +53,18 @@ data class RemoteEndpoint(
     /** Host with port, no scheme and no path — "api.openai.com" or "192.168.1.5:8100". */
     val hostLabel: String get() = hostOf(baseUrl)
 
+    /** 生效的云端上下文预算：端点单独配了就用它，否则 32k。 */
+    val effectiveCtx: Int get() = ctxSize.takeIf { it > 0 } ?: DEFAULT_CTX
+
+    /** 生效的云端回复上限：端点单独配了就用它，否则 4k。 */
+    val effectiveMaxTokens: Int get() = maxTokens.takeIf { it > 0 } ?: DEFAULT_MAX_TOKENS
+
     companion object {
+        /** 云端默认上下文预算 32k（本地小模型那套 2k 上下文不该把云端历史裁掉）。 */
+        const val DEFAULT_CTX = 32_768
+        /** 云端默认单次回复上限 4k。 */
+        const val DEFAULT_MAX_TOKENS = 4_096
+
         /** 同上，但对一个还没成型的地址也能用（对话框里填到一半时算默认显示名）。 */
         fun hostOf(url: String): String {
             val raw = url.trim()
@@ -173,7 +188,9 @@ class RemoteStore(context: Context) {
                             apiKey = o.optString("apiKey", ""),
                             model = o.optString("model", "local").ifBlank { "local" },
                             source = o.optString("source", "cloud").ifBlank { "cloud" },
-                            addedAt = o.optLong("addedAt", 0L)
+                            addedAt = o.optLong("addedAt", 0L),
+                            ctxSize = o.optInt("ctxSize", 0),
+                            maxTokens = o.optInt("maxTokens", 0)
                         )
                     )
                 }
@@ -195,6 +212,8 @@ class RemoteStore(context: Context) {
                         .put("model", e.model)
                         .put("source", e.source)
                         .put("addedAt", e.addedAt)
+                        .put("ctxSize", e.ctxSize)
+                        .put("maxTokens", e.maxTokens)
                 )
             }
             file.writeText(JSONObject().put("endpoints", arr).toString())
@@ -496,7 +515,7 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
          * 默认客户端：连接 20 s；读不设超时 —— 流式生成两帧之间可能长时间静默，
          * 读超时会把正常的长回答掐断。总时长也不封顶（生成可能有几分钟）。
          */
-        val DEFAULT: OkHttpClient = OkHttpClient.Builder()
+        val DEFAULT: OkHttpClient = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.SECONDS)
             .build()

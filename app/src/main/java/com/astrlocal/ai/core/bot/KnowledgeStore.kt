@@ -37,13 +37,18 @@ class KnowledgeStore(context: Context) {
     private var chunks: List<Chunk> = emptyList()
     private val idf = HashMap<String, Double>()
     private var avgLen = 1.0
+    /** TRIM 把内存索引丢掉后置 true，下次检索时按需重建。 */
+    private var indexTrimmed = false
 
     init {
         load()
     }
 
     val totalChars: Int get() = _docs.value.sumOf { it.chars }
-    val totalChunks: Int get() = chunks.size
+    val totalChunks: Int get() {
+        ensureIndex()
+        return chunks.size
+    }
 
     fun addDocument(name: String, text: String): KbDoc? {
         val clean = text.replace("\r\n", "\n").trim()
@@ -70,8 +75,26 @@ class KnowledgeStore(context: Context) {
         reindex()
     }
 
+    /** 公平运存 TRIM：丢掉可重建的内存索引（chunks / idf），下次检索时按需重建。 */
+    @Synchronized
+    fun trimMemory() {
+        if (chunks.isEmpty() && idf.isEmpty()) return
+        chunks = emptyList()
+        idf.clear()
+        avgLen = 1.0
+        indexTrimmed = true
+    }
+
+    @Synchronized
+    private fun ensureIndex() {
+        if (!indexTrimmed) return
+        indexTrimmed = false
+        runCatching { reindex() }
+    }
+
     /** Top-k grounded passages for a query; empty when nothing scores. */
     fun search(query: String, top: Int = 3): List<KbHit> {
+        ensureIndex()
         if (chunks.isEmpty()) return emptyList()
         val q = terms(query)
         if (q.isEmpty()) return emptyList()
@@ -139,6 +162,7 @@ class KnowledgeStore(context: Context) {
             all.addAll(split(f.readText(), title))
         }
         chunks = all
+        indexTrimmed = false
         avgLen = if (all.isEmpty()) 1.0 else all.sumOf { it.len }.toDouble() / all.size
         idf.clear()
         val df = HashMap<String, Int>()

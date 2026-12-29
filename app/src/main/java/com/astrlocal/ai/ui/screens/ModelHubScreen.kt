@@ -1,5 +1,6 @@
 package com.astrlocal.ai.ui.screens
 
+import com.astrlocal.ai.core.CleartextPolicy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -98,7 +99,7 @@ import java.util.concurrent.TimeUnit
 
 /** 配对专用客户端：对方服务半死不活时也要让对话框自己收场，所以给整次调用封顶。 */
 private val pairHttp: OkHttpClient by lazy {
-    OkHttpClient.Builder()
+    OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 }
@@ -595,7 +596,7 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
     if (showCloud) {
         CloudModelDialog(
             onDismiss = { showCloud = false },
-            onAdd = { name, baseUrl, apiKey, models ->
+            onAdd = { name, baseUrl, apiKey, models, ctxSize, maxTokens ->
                 val base = RemoteEndpoint.sanitizeBase(baseUrl)
                 val key = apiKey.trim()
                 // 一个模型一条记录：同一 baseUrl 靠 guessId(base, model) 区分开，
@@ -615,7 +616,9 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
                         baseUrl = base,
                         apiKey = key,
                         model = m,
-                        source = "cloud"
+                        source = "cloud",
+                        ctxSize = ctxSize,
+                        maxTokens = maxTokens
                     )
                 }
                 container.remotes.upsertMany(eps)
@@ -960,12 +963,15 @@ private fun HubField(
 @Composable
 private fun CloudModelDialog(
     onDismiss: () -> Unit,
-    onAdd: (name: String, baseUrl: String, apiKey: String, models: List<String>) -> Unit
+    onAdd: (name: String, baseUrl: String, apiKey: String, models: List<String>, ctxSize: Int, maxTokens: Int) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var baseUrl by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
+    // 云端端点自己的上限（留空 = 32k 上下文 / 4k 输出），不再跟本地模型那套 ctxSize / 2048 走
+    var ctxText by remember { mutableStateOf("") }
+    var maxText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     // ---- 「拉取可用模型」的结果：服务端返回的 id 列表 + 用户勾中的那几条
@@ -1115,6 +1121,30 @@ private fun CloudModelDialog(
             hint = "拉不到列表时手填；留空 = 不指定模型（记为 local，交给服务端决定）"
         )
 
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                HubField(
+                    "上下文预算（可空）",
+                    ctxText,
+                    { ctxText = it },
+                    placeholder = "32768",
+                    hint = "云端模型的上下文 tokens；留空默认 32k",
+                    keyboardType = KeyboardType.Number
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                HubField(
+                    "最大输出（可空）",
+                    maxText,
+                    { maxText = it },
+                    placeholder = "4096",
+                    hint = "单次回复上限；留空默认 4k",
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        }
+
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton("取消", Modifier.weight(1f)) { onDismiss() }
@@ -1125,7 +1155,9 @@ private fun CloudModelDialog(
             ) {
                 // 按列表顺序回传，写盘顺序跟着 UI 显示顺序走
                 val chosen = if (picked.isNotEmpty()) models.filter { it in picked } else listOf(model)
-                onAdd(name, baseUrl, apiKey, chosen)
+                val ctxSize = ctxText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val maxTokens = maxText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+                onAdd(name, baseUrl, apiKey, chosen, ctxSize, maxTokens)
             }
         }
     }

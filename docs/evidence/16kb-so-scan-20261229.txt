@@ -1,0 +1,62 @@
+16KB page size .so 全量扫描
+========================================
+Date: 2026-12-29
+APK: app/build/outputs/apk/debug/app-debug.apk（2.2.0 / versionCode 29 / targetSdk 37）
+Tool: NDK 28.2.13676358 的 llvm-readelf -l → 每个 .so 的 LOAD 段 Align
+范围: APK 内全部 120 个 .so：
+  - lib/<abi>/*.so（18×4 个：arm64-v8a / armeabi-v7a / x86_64 / x86）
+  - assets/chaquopy/bootstrap-native/<abi>/*.so（12×4 个 Python 原生扩展）
+  （assets/proot 的 rootfs tar.gz 里的 musl 库是 PRoot 用户态解包，不走系统 linker，未计入）
+
+总览（第一轮，22:07）
+----
+  0x4000   98 个
+  0x10000   2 个（arm64-v8a / armeabi-v7a 的 libcloudflared.so）
+  0x1000   20 个（4KB 对齐，非 16KB）
+
+按 ABI
+------
+arm64-v8a（发布 ABI）      lib 18/18 合规：17×0x4000 + cloudflared 0x10000；
+                           assets python 12/12 合规（0x4000）
+x86_64                      lib 17/18 合规；✗ libcloudflared.so 仅 0x1000；
+                           assets python 12/12 合规
+armeabi-v7a（32 位）        lib 9/18 0x1000（android-shmem / astrl / chaquopy_java / mlkitcommonpipeline /
+                           mlkit_google_ocr_pipeline / proot_loader / proot / talloc + ...）;
+                           assets java/chaquopy.so 0x1000
+x86（32 位）                同 armeabi-v7a，另加 libcloudflared.so 也 0x1000；
+                           assets java/chaquopy.so 0x1000
+
+非 16KB 对齐名单（20 个）
+-------------------------
+lib/x86_64/libcloudflared.so                          ← 唯一 64 位不合格项
+lib/armeabi-v7a/{libandroid-shmem,libastrl,libchaquopy_java,libmlkitcommonpipeline,
+  libmlkit_google_ocr_pipeline,libproot_loader,libproot,libtalloc}.so
+lib/x86/{libandroid-shmem,libastrl,libchaquopy_java,libcloudflared,libmlkitcommonpipeline,
+  libmlkit_google_ocr_pipeline,libproot_loader,libproot,libtalloc}.so
+assets/chaquopy/bootstrap-native/{armeabi-v7a,x86}/java/chaquopy.so
+
+zipalign
+--------
+zipalign -c -P 16 4 app-debug.apk → rc=0
+
+第二轮（22:15，CMake 加 -Wl,-z,max-page-size=16384 之后）
+-------------------------------------------------
+CMakeLists.txt 给 astrl 加 target_link_options("-Wl,-z,max-page-size=16384")：
+libastrl.so 四个 ABI 全部变成 0x4000（armv7 / x86 之前是 0x1000）。
+复扫结果：0x4000 ×100 / 0x10000 ×2 / 0x1000 ×18。
+
+剩余 0x1000 名单（18 个，全是第三方预编译，仓库里没有源码/链接参数可改）：
+  x86_64           libcloudflared.so
+  armeabi-v7a      libandroid-shmem / libchaquopy_java / libmlkitcommonpipeline /
+                   libmlkit_google_ocr_pipeline / libproot_loader / libproot / libtalloc
+                   + assets/chacquopy.../armeabi-v7a/java/chaquopy.so
+  x86              同 armeabi-v7a，另加 libcloudflared.so
+
+结论
+----
+- 发布用的 arm64-v8a：全部 18 个 native 库 + 12 个 Python 原生扩展均 16KB 对齐 ✅
+- 我们自己编的 libastrl.so：四个 ABI 全 0x4000 ✅（32 位也对了）
+- x86_64 还差 1 个：libcloudflared.so（官方 cloudflared 的 x86_64 二进制只有 4KB 对齐）。
+  以后要发 x86_64 版之前需换新版 cloudflared 或自行编 16K 对齐的版本。
+- 32 位 ABI 剩下的都是第三方预编译（Termux 的 proot 套件、ML Kit 两个、Chaquopy 的 chaquopy_java 与
+  python 扩展 chaquopy.so、cloudflared x86）：没有源码/链接配置，改不了；16KB 页设备本来也不跑 32 位 ABI。

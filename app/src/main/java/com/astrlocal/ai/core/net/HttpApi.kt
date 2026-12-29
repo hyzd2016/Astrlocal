@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.net
 
+import com.astrlocal.ai.core.CleartextPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -44,7 +45,7 @@ object HttpApi {
     const val UA = "AstrLocal/2.2 (Android; bot)"
 
     val client: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)

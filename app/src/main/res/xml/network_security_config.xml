@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  明文 HTTP 只给本机/局域网用（局域网设备 IP 不固定，系统配置没法按网段加白名单）：
+  这里保留 cleartextTrafficPermitted=true，应用层再由 CleartextPolicy 拦截器把关——
+  非本机/局域网的 http 一律拒绝，公网必须走 https。
+  trust-anchors 只信系统 CA（去掉 user：不允许用户自装证书做中间人）。
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
 </network-security-config>

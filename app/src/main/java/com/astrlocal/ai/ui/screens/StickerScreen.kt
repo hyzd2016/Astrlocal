@@ -2,6 +2,7 @@ package com.astrlocal.ai.ui.screens
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -85,7 +86,7 @@ fun StickerScreen(container: AppContainer) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
                 busy = true
@@ -160,7 +161,7 @@ fun StickerScreen(container: AppContainer) {
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             message = ""
-                            picker.launch("image/*")
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
                     )
                     if (message.isNotBlank()) {

@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.bot
 
+import com.astrlocal.ai.core.CleartextPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,7 +81,7 @@ internal val http: OkHttpClient by lazy { sharedClient(readSeconds = 30) }
 
 private val JSON = "application/json; charset=utf-8".toMediaType()
 
-internal fun sharedClient(readSeconds: Long = 60): OkHttpClient = OkHttpClient.Builder()
+internal fun sharedClient(readSeconds: Long = 60): OkHttpClient = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
     .connectTimeout(20, TimeUnit.SECONDS)
     .readTimeout(readSeconds, TimeUnit.SECONDS)
     .writeTimeout(30, TimeUnit.SECONDS)

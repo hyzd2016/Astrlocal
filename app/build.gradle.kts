@@ -21,8 +21,8 @@ val appVersionInfo = groovy.json.JsonSlurper().parse(file("version.json")) as Ma
 
 android {
     namespace = "com.astrlocal.ai"
-    // androidx.core 1.19 / compose-bom 2025.10 要求编译目标 >= 37；targetSdk 仍是 35，
-    // 不改运行时行为，只用新 SDK 的编译期 API。
+    // androidx.core 1.19 / compose-bom 2025.10 要求编译目标 >= 37；
+    // targetSdk 跟到 37（Android 17）——edge-to-edge、预测性返回等新行为已在代码里适配。
     compileSdk = 37
     ndkVersion = providers.gradleProperty("astr.ndkVersion").get()
 
@@ -40,7 +40,7 @@ android {
     defaultConfig {
         applicationId = "com.astrlocal.ai"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = (appVersionInfo["versionCode"] as Number).toInt()
         versionName = appVersionInfo["version"] as String
 

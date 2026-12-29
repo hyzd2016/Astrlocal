@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.plugin
 
+import com.astrlocal.ai.core.CleartextPolicy
 import android.content.Context
 import com.astrlocal.ai.core.AppContainer
 import kotlinx.coroutines.Dispatchers
@@ -186,7 +187,7 @@ class CustomPluginStore(context: Context) {
  */
 class PluginDesigner(private val container: AppContainer) {
 
-    private val http = OkHttpClient.Builder()
+    private val http = OkHttpClient.Builder().addInterceptor(CleartextPolicy.interceptor)
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(40, TimeUnit.SECONDS)
         .build()

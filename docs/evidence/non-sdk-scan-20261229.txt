@@ -1,0 +1,43 @@
+ITGSA 非 SDK 接口扫描（启发式）
+========================================
+App: com.astrlocal.ai (debug)
+Version: 2.2.0 (29)
+Date: 2026-12-29
+APK: app/build/outputs/apk/debug/app-debug.apk
+
+工具与方法
+----------
+SDK 里没有 veridex。用 build-tools 37.0.0 的 `dexdump -d` 反汇编全部 16 个 classes*.dex，
+再按隐藏 API 特征串过滤：
+  com/android/internal | libcore/ | dalvik/system | sun/misc | ActivityThread | VMRuntime
+这不是完整的官方隐藏 API 扫描（无 veridex）。
+
+命令
+----
+  unzip -q app-debug.apk 'classes*.dex'
+  for f in classes*.dex; do dexdump -d "$f" | grep -E 'com/android/internal|libcore/|dalvik/system|sun/misc|ActivityThread|VMRuntime'; done
+
+结果
+----
+自身代码（app/src/main/java）：
+  grep forName / getDeclaredMethod / getDeclaredField / setAccessible / getMethod  → 0 条
+  grep ActivityThread / VMRuntime / com.android.internal / dalvik.system / sun.misc → 0 条
+
+APK dex（含三方库）：命中 748 行，集中在 3 个 dex，归因：
+  1. androidx.core.app.ActivityRecreator
+       → 反射 android.app.ActivityThread（getActivityThreadClass）；AndroidX 的标准兼容代码
+  2. com.google.android.gms.dynamite.*（Play Services 动态模块加载，ML Kit 带入）
+       → dalvik.system.DelegateLastClassLoader / PathClassLoader 子类（zzc）
+  3. com.google.android.gms.internal.mlkit_vision_*（ML Kit 内部）
+       → libcore.io.Memory、sun.misc.Unsafe
+  4. com.android.tools.r8.DesugarVarHandle → sun.misc.Unsafe（R8 desugar）
+  5. java.util.zip / dalvik.system.ZipPathValidator$Callback（R8/desugar 的 zip 校验）
+  6. kotlinx.coroutines.debug.internal.AgentPremain → sun.misc.Signal
+
+未发现 com.android.internal.* / VMRuntime 引用；自身代码没有隐藏 API 调用，也没有自写 DexClassLoader 动态加载。
+
+风险与建议
+----------
+- 第三方（GMS / ML Kit / AndroidX）的隐藏 API 依赖来自标准库行为，随系统升级可能受限；
+  保持 ML Kit / GMS 更新（ML Kit text 已 16.0.1），并在新 Android 版本上复扫。
+- 官方结论仍需真机跑 veridex / 厂商测试工具。
