@@ -1,0 +1,36 @@
+name: Deploy site to GitHub Pages
+
+# 站点源文件在 site/；推 main 时自动发布到 https://hyzd2016.github.io/Astrlocal/
+# （原站 astrlocal.top 照旧由面板上传同样 4 个文件，不受影响）
+# 首次使用：仓库 Settings → Pages → Build and deployment → Source 选 “GitHub Actions”
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

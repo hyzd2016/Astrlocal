@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AstrLocal · 把大模型装进你的口袋</title>
+<meta name="description" content="AstrLocal 是一款把大语言模型完整跑在手机本地的 Android 应用：离线推理、15 个消息平台机器人、无障碍操控、联网搜索与 Cloudflare Tunnel 内网穿透。">
+<meta name="theme-color" content="#06080E">
+<meta property="og:title" content="AstrLocal · 本地 AI，装进口袋">
+<meta property="og:description" content="离线推理 · 机器人 · 手机操控 · 内网穿透，一个 APK 全都有。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://astrlocal.top/">
+<link rel="canonical" href="https://astrlocal.top/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C6BFF'/%3E%3Cstop offset='1' stop-color='%2335E0D0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2306080E'/%3E%3Cpath d='M18 20l14 26 14-26' fill='none' stroke='url(%23g)' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#06080e; --bg2:#0b101b; --surface:#111726; --surface2:#161e30;
+    --stroke:#25304a; --violet:#7c6bff; --violet-soft:#9d8bff; --teal:#35e0d0;
+    --amber:#ffb86b; --rose:#ff6b8a; --text:#e9eef9; --dim:#9aa6bf; --faint:#6b7794;
+    --radius:20px; --max:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;overflow-x:hidden}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:clip;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  /* ---------- aurora ---------- */
+  .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+    radial-gradient(1200px 600px at 50% -10%,#131a2e 0%,transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 60%);}
+  .blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.32;will-change:transform}
+  .b1{width:520px;height:520px;background:#7c6bff;left:-140px;top:-120px;animation:drift1 18s ease-in-out infinite alternate}
+  .b2{width:420px;height:420px;background:#35e0d0;right:-120px;top:120px;animation:drift2 22s ease-in-out infinite alternate}
+  .b3{width:380px;height:380px;background:#9d8bff;left:38%;top:520px;opacity:.22;animation:drift1 26s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate3d(60px,50px,0) scale(1.12)}}
+  @keyframes drift2{to{transform:translate3d(-50px,60px,0) scale(1.08)}}
+  .grid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(180deg,#000,transparent 70%)}
+  /* ---------- nav ---------- */
+  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:rgba(6,8,14,.72);border-bottom:1px solid rgba(37,48,74,.6)}
+  nav{display:flex;align-items:center;gap:28px;height:68px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.3px;font-size:17px}
+  .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(124,107,255,.22),rgba(53,224,208,.18));border:1px solid rgba(124,107,255,.35)}
+  nav .links{display:flex;gap:22px;margin-left:8px}
+  nav .links a{color:var(--dim);font-size:14.5px;transition:color .2s}
+  nav .links a:hover{color:var(--text)}
+  nav .cta{margin-left:auto}
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:11px 20px;font-size:14.5px;font-weight:650;border:1px solid transparent;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s}
+  .btn:active{transform:translateY(1px)}
+  .primary{background:linear-gradient(135deg,var(--violet),#5f8cff 55%,var(--teal));color:#0a0e17;box-shadow:0 8px 30px rgba(124,107,255,.32)}
+  .primary:hover{box-shadow:0 10px 38px rgba(124,107,255,.45)}
+  .ghost{border-color:var(--stroke);color:var(--text);background:rgba(255,255,255,.02)}
+  .ghost:hover{background:rgba(255,255,255,.06)}
+  /* ---------- hero ---------- */
+  .hero{padding-top:84px;padding-bottom:40px;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--teal);border:1px solid rgba(53,224,208,.32);background:rgba(53,224,208,.08);padding:6px 12px;border-radius:999px;letter-spacing:.4px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+  h1{font-size:clamp(34px,4.6vw,58px);line-height:1.24;margin:20px 0 0;letter-spacing:-.5px;font-weight:800}
+  h1 .grad{display:inline-block;padding-bottom:.06em;background:linear-gradient(120deg,#c3b8ff,var(--violet) 40%,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{color:var(--dim);font-size:16.5px;margin:18px 0 0;max-width:520px}
+  .hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+  .meta{display:flex;gap:22px;margin-top:26px;flex-wrap:wrap;color:var(--faint);font-size:13px}
+  .meta b{display:block;color:var(--text);font-size:15px;font-weight:700}
+  /* ---------- phone mock ---------- */
+  .phone{width:320px;margin:0 auto;border-radius:38px;padding:12px;background:linear-gradient(160deg,#1a2134,#0d1220);border:1px solid #2a3654;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(124,107,255,.08) inset}
+  .screen{border-radius:28px;background:linear-gradient(180deg,#0b101b,#070a12);padding:16px 14px;min-height:430px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .sbar{display:flex;justify-content:space-between;color:var(--faint);font-size:10.5px;letter-spacing:.5px;margin-bottom:2px}
+  .chathead{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(37,48,74,.7);font-size:12px;color:var(--dim)}
+  .bubble{max-width:86%;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.55}
+  .them{align-self:flex-start;background:var(--surface2);border:1px solid rgba(37,48,74,.9);border-bottom-left-radius:4px}
+  .me{align-self:flex-end;background:linear-gradient(135deg,rgba(124,107,255,.95),rgba(95,140,255,.9));color:#0b0e17;border-bottom-right-radius:4px;font-weight:600}
+  .think{align-self:flex-start;font-size:11px;color:var(--violet-soft);background:rgba(124,107,255,.1);border:1px dashed rgba(124,107,255,.35);padding:7px 11px;border-radius:12px}
+  .composer{margin-top:auto;display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--stroke);border-radius:14px;padding:8px 10px;font-size:11.5px;color:var(--faint)}
+  .send{margin-left:auto;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--teal));display:grid;place-items:center;color:#080b12;font-size:12px}
+  /* ---------- sections ---------- */
+  section{padding-top:64px;padding-bottom:64px}
+  .sec-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:30px;flex-wrap:wrap}
+  h2{font-size:clamp(22px,2.6vw,30px);margin:0;letter-spacing:-.2px}
+  .sec-head p{color:var(--faint);margin:6px 0 0;font-size:14px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:linear-gradient(160deg,rgba(22,30,48,.9),rgba(14,19,31,.9));border:1px solid var(--stroke);border-radius:var(--radius);padding:22px;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:rgba(124,107,255,.5);transform:translateY(-3px)}
+  .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(124,107,255,.12);border:1px solid rgba(124,107,255,.28);margin-bottom:14px;color:var(--violet-soft)}
+  .card h3{margin:0 0 8px;font-size:16px}
+  .card p{margin:0;color:var(--dim);font-size:13.6px}
+  .pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid rgba(53,224,208,.3);color:var(--teal);background:rgba(53,224,208,.07);margin:10px 6px 0 0}
+  /* ---------- table ---------- */
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;border:1px solid var(--stroke)}
+  .table{width:100%;border-collapse:collapse;font-size:14px;border-radius:0;border:none}
+  .table th,.table td{padding:13px 16px;text-align:left;border-bottom:1px solid rgba(37,48,74,.7)}
+  .table th{background:rgba(17,23,38,.9);color:var(--faint);font-weight:600;font-size:12.5px;letter-spacing:.4px}
+  .table tr:last-child td{border-bottom:none}
+  .table td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+  .table td{color:var(--dim)}
+    .table a{color:var(--teal);text-decoration:none;white-space:nowrap}
+    .table a:hover{text-decoration:underline}
+    .table .ver{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+    .table .latest{display:inline-block;margin-left:6px;font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(53,224,208,.14);color:var(--teal);border:1px solid rgba(53,224,208,.3);vertical-align:middle}
+    .table .sz{color:var(--faint);font-size:12px;margin-left:6px}
+    .table td:nth-child(2){white-space:nowrap;color:var(--faint);font-size:13px}
+    .table td:last-child{white-space:nowrap}
+  /* ---------- steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
+  .step{background:rgba(17,23,38,.7);border:1px solid var(--stroke);border-radius:16px;padding:20px}
+  .step::before{counter-increment:s;content:"0" counter(s);display:block;font-size:12px;color:var(--violet-soft);letter-spacing:2px;margin-bottom:8px}
+  .step h4{margin:0 0 6px;font-size:14.5px}
+  .step p{margin:0;font-size:13px;color:var(--dim)}
+  /* ---------- author ---------- */
+  .author{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .person{display:flex;align-items:center;gap:14px;background:linear-gradient(160deg,rgba(22,30,48,.9),rgba(14,19,31,.9));border:1px solid var(--stroke);border-radius:18px;padding:18px 20px}
+  .avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:linear-gradient(135deg,rgba(255,107,138,.25),rgba(124,107,255,.25));border:1px solid rgba(255,107,138,.35)}
+  .person .role{font-size:12px;color:var(--faint);letter-spacing:.5px}
+  .person .name{font-size:15px;font-weight:700}
+  .follow{margin-left:auto;font-size:12.5px;font-weight:700;color:#0b0e17;background:var(--rose);padding:7px 13px;border-radius:999px;white-space:nowrap;transition:filter .2s}
+  .follow:hover{filter:brightness(1.1)}
+  /* ---------- faq ---------- */
+  details{background:rgba(17,23,38,.7);border:1px solid var(--stroke);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+  details[open]{border-color:rgba(124,107,255,.45)}
+  summary{cursor:pointer;font-weight:650;font-size:14.5px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--violet-soft);font-weight:700}
+  details[open] summary::after{content:"−"}
+  details p{color:var(--dim);font-size:13.6px;margin:10px 0 0}
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid rgba(37,48,74,.6);padding:34px 0 44px;color:var(--faint);font-size:13px}
+  .foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+  .foot a:hover{color:var(--text)}
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;padding-top:52px;padding-bottom:32px;gap:36px}
+    .cards,.steps{grid-template-columns:1fr 1fr}
+    .author{grid-template-columns:1fr}
+    nav .links{display:none}
+  }
+  @media(max-width:560px){
+    .cards,.steps{grid-template-columns:1fr}
+    .table{min-width:520px}
+    .phone{width:100%;max-width:320px}
+    .meta{gap:16px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .blob{animation:none}
+    html{scroll-behavior:auto}
+  }
+.fast{display:inline-block;margin-left:5px;font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(53,224,208,.14);color:var(--teal);border:1px solid rgba(53,224,208,.3);vertical-align:middle;line-height:1.5;font-weight:600}
+  .contact{margin-top:16px;background:linear-gradient(160deg,rgba(22,30,48,.9),rgba(14,19,31,.9));border:1px solid var(--stroke);border-radius:18px;padding:16px 20px}
+  .contact-title{font-size:13px;font-weight:700;color:var(--teal);letter-spacing:.5px;margin-bottom:10px}
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;font-size:13.5px;line-height:1.9}
+  .ck{display:inline-block;min-width:138px;color:var(--faint);font-size:12.5px}
+  .contact a{color:var(--teal);text-decoration:none;border-bottom:1px dashed rgba(53,224,208,.35)}
+  @media(max-width:640px){.contact-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="grid"></div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a class="brand" href="./">
+      <span class="mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 6l8 14 8-14" stroke="url(#ng)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="ng" x1="4" y1="6" x2="20" y2="20"><stop stop-color="#9D8BFF"/><stop offset="1" stop-color="#35E0D0"/></linearGradient></defs></svg>
+      </span>
+      AstrLocal
+    </a>
+    <div class="links">
+      <a href="#features">特性</a>
+      <a href="#platforms">消息平台</a>
+      <a href="#install">安装</a>
+      <a href="#history">历史版本</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <div class="cta"><a class="btn primary" href="#install">下载 APK</a></div>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <span class="tag"><span class="dot"></span>v2.1.0 · arm64-v8a · 72.88 MB</span>
+      <h1>把大模型<br><span class="grad">装进你的口袋</span></h1>
+      <p class="lede">
+        AstrLocal 让大语言模型完整跑在手机上：不联网也能对话，数据不出设备。
+        顺带把机器人、手机操控、联网搜索、内网穿透一并塞进了同一个 APK。
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#install">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          下载 Android 版
+        </a>
+        <a class="btn ghost" href="#features">看看能做什么</a>
+      </div>
+      <div class="meta">
+        <div><b>100%</b>本地推理</div>
+        <div><b>15</b>个消息平台</div>
+        <div><b>0</b>服务器依赖</div>
+        <div><b>≤8GB</b>内存可跑</div>
+      </div>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="screen">
+        <div class="sbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+        <div class="chathead"><span class="dot" style="background:#4ade80;box-shadow:0 0 8px #4ade80"></span> Qwen3-1.7B · ctx 2048</div>
+        <div class="bubble me">帮我把这周的会议纪要整理成要点</div>
+        <div class="think">思考中（3 秒）· 已收起</div>
+        <div class="bubble them">好的，一共 5 个要点：<br>1. 下周上线灰度 10%<br>2. 崩溃率高于 0.3% 回滚<br>3. …</div>
+        <div class="bubble me">顺便查下今天天气</div>
+        <div class="bubble them">已联网 · 3 条参考<br>今天多云转晴，18–26℃，东风 3 级。</div>
+        <div class="composer"><span>＋</span><span>发消息…</span><span class="send">➤</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2>一个 App，九个身份</h2>
+        <p>聊天工具、机器人宿主、自动化助手、模型网关 —— 都在这一台手机里。</p>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M9 9h6v6H9z" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>进程内本地推理</h3>
+        <p>llama.cpp 静态链接进 APK，GGUF 模型直接 mmap 加载。无守护进程、无端口转发、断网可用，对话历史只留在本机。</p>
+        <span class="pill">Qwen3</span><span class="pill">DeepSeek-R1</span><span class="pill">Gemma 3</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="4" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="15" cy="13" r="1.4" fill="currentColor"/><path d="M12 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>机器人宿主</h3>
+        <p>QQ 官方机器人、Telegram、Discord、飞书、Slack、钉钉、KOOK、OneBot… 15 个平台，人格 / 插件 / 知识库 / 定时任务全都内置。</p>
+        <span class="pill">被动回复</span><span class="pill">16 轮上下文</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>AI 操控手机</h3>
+        <p>授予无障碍权限后，模型能读屏幕、点按、滑动、输入、打开应用。改文件前会先问你：改原文件，还是另存一份新的。</p>
+        <span class="pill">无障碍</span><span class="pill">逐步可追踪</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16M12 4c3 3.4 3 12.6 0 16M12 4c-3 3.4-3 12.6 0 16" stroke="currentColor" stroke-width="1.6"/></svg></div>
+        <h3>联网搜索</h3>
+        <p>回答前先查一次网页，把摘要塞进上下文。默认 DuckDuckGo 免密钥，也可切 Tavily / Brave / 自建 SearXNG。</p>
+        <span class="pill">免 Key 可用</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 17a5 5 0 010-10 6 6 0 0111.6 1.5A4 4 0 0118 17H7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+        <h3>云端 / 局域网模型</h3>
+        <p>填地址和 API Key 就能把远端 OpenAI 兼容接口加进模型列表；同一 Wi-Fi 下还能一键搜出别人的手机，或者用 6 位配对码直接拿授权。</p>
+        <span class="pill">在线状态</span><span class="pill">配对码</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l4-4 3 3 5-6 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/></svg></div>
+        <h3>公网访问</h3>
+        <p>内置 Cloudflare Tunnel，点一下就有 https 临时域名指向本机接口；用自己的域名也行，粘一个 token 就好。不用碰路由器。</p>
+        <span class="pill">免端口映射</span><span class="pill">OpenAI 兼容</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 9l3 3-3 3M12.5 15H17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Linux 沙箱</h3>
+        <p>沙箱页是真终端，而且是真的 Linux：APK 里自带 PRoot + Alpine 3.20，第一次进去解包 4 MB 的 rootfs（约 5 秒），之后 <code>uname -a</code>、<code>apk add --no-cache gcc</code>、<code>python3</code> 直接能跑。PRoot 以 ptrace 方式在用户态加载 guest 二进制，所以不需要 root、也不占 Termux；<code>/host</code> 映射到 App 私有目录，打包产物和对话文件都能在里面看见。<strong>AI 也能用</strong>：手机操控模式下它会通过 <code>shell</code> 工具自己跑命令，每次执行前弹窗确认，结果（退出码 + 输出）原样回传。</p>
+        <span class="pill">PRoot</span><span class="pill">Alpine 3.20</span><span class="pill">apk / gcc</span><span class="pill">无需 root</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 6L4 12l5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>DSH 式工具链</h3>
+        <p>「开发环境」页能真跑 shell、把工作区打成 zip、按应用名 + 包名生成可直接在电脑上编译的工程骨架；内置插件是桌面版 DSH 那套的手机等价物，什么时候换人格、什么时候跑指令，逻辑一致。</p>
+        <span class="pill">真跑 shell</span><span class="pill">工作区打包</span><span class="pill">工程骨架</span>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" stroke-width="1.7"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" stroke="currentColor" stroke-width="1.7"/></svg></div>
+        <h3>云端多模型</h3>
+        <p>填到 <code>/v1</code> 为止的地址和 Key，点「拉取可用模型」自动读 <code>/v1/models</code>，勾几条就一次加几个；401 是 Key 错、404 是路径错，报错原样给你看，不用瞎猜。</p>
+        <span class="pill">自动拉 /models</span><span class="pill">勾选批量加</span><span class="pill">最多 500 个</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="platforms" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2>能接哪些消息平台</h2>
+        <p>官方 API、通用协议、企业 IM 三条线都覆盖，配置项在 App 里直接填。</p>
+      </div>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>类别</th><th>平台</th><th>收消息方式</th></tr></thead>
+      <tbody>
+<tr>
+<td><span class="ver">2.1.0</span><span class="latest">最新</span></td>
+<td>2026-12-27</td>
+<td>工程现代化：AGP 9.5.3（内置 Kotlin）/ Gradle 9.9.4 / Kotlin 2.5 / Compose 2025.10 / OkHttp 5.5.1，Chaquopy 17.2 + Python 3.11；compileSdk 37；四 ABI 构建配置已开放（本版先发 arm64-v8a）。</td>
+<td><span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="gh-proxy.org">gh-proxy.org</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v4.gh-proxy.org">v4.gh-proxy.org</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v6.gh-proxy.org">v6.gh-proxy.org</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="cdn.gh-proxy.org">cdn.gh-proxy.org</a><span class="sz">72.88 MB</span></td>
+</tr>
+
+
+        <tr><td>官方 API</td><td>QQ 官方机器人 · Telegram · Discord</td><td>WebSocket 长连接</td></tr>
+        <tr><td>通用协议</td><td>OneBot v11（Lagrange / LLOneBot）· KOOK · Satori · Misskey · Webhook</td><td>HTTP 上报 / WebSocket</td></tr>
+        <tr><td>企业 / 海外</td><td>飞书 · Slack · 钉钉 · 企业微信 · LINE · Mattermost</td><td>HTTP 回调</td></tr>
+        <tr><td>内置</td><td>网页聊天</td><td>浏览器直连，无需装客户端</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="install" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2>四步开始用</h2>
+        <p>Android 8.0 及以上，arm64 设备。首次启动会引导你下载模型。</p>
+      </div>
+    </div>
+    <div class="dl-hero" style="text-align:center;margin:6px 0 30px">
+      <p style="font-size:16px;line-height:1.9;opacity:.92;margin:0 0 14px"><b>AstrLocal 2.1.0</b> · Android 8.0 及以上 · arm64-v8a · 72.88 MB<br>本地推理 · 机器人 · 手机操控 · GBox 外部 AI 应用 · AstrLocal 账号 · 应用内自动更新 · 新工具链 / 四 ABI 构建</p>
+      <a class="btn primary" style="font-size:19px;padding:18px 46px;border-radius:18px" href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>下载 AstrLocal-2.0.3.apk</a>
+      <p style="font-size:13px;line-height:1.8;opacity:.75;margin:12px 0 0">走 GitHub 镜像下载 · 旧版本仍可从下方历史版本表的香港服务器下载</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h4>装 APK</h4><p>允许「安装未知来源应用」，覆盖安装不会丢聊天记录。</p></div>
+      <div class="step"><h4>下模型</h4><p>按机器内存推荐并自动挑量化档，支持断点续传。</p></div>
+      <div class="step"><h4>开始聊</h4><p>本地推理，边生成边显示；思考过程可折叠。</p></div>
+      <div class="step"><h4>（可选）开机器人</h4><p>加平台、填 Key，App 退到后台也能回消息。</p></div>
+    </div>
+        <p id="mirrors" style="margin-top:22px;font-size:14px;line-height:1.9;opacity:.92">
+      <b><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</b><span class="fast">速度快</span>（2.0.3 只走 GitHub 镜像；旧版本仍可从下方历史版本表的 🇭🇰 香港服务器下载）：
+      <a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download>1. gh-proxy.org</a> ·
+      <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download>2. v4.gh-proxy.org</a> ·
+      <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download>3. v6.gh-proxy.org</a> ·
+      <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download>4. cdn.gh-proxy.org</a>
+      <br>同一个包内容完全一样（仓库 <a href="https://github.com/hyzd2016/Astrlocal" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>hyzd2016/Astrlocal</a>）；哪条打不开就换另一条。
+    </p>
+  </section>
+
+  <section id="history" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2>历史版本</h2>
+        <p>每个版本都能单独下载，线路标在「下载」列：旧版本保留 🇭🇰 香港官方 / 🇭🇰 香港官方备用，所有版本都提供 GitHub镜像（4 条，速度快）；2.0.0 起不再上传香港服务器，只走 GitHub 镜像；2.1.0 起四 ABI 构建配置已开放，Release 仍先发 arm64-v8a。同一个签名，可以覆盖安装，聊天记录不会丢。</p>
+      </div>
+      <a class="btn ghost" href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>直接下最新版</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>版本</th><th>日期</th><th>主要变化</th><th>下载</th></tr></thead>
+      <tbody>
+<tr>
+<td><span class="ver">2.0.3</span></td>
+<td>2026-12-26</td>
+<td>新增应用内自动更新：启动时读取 app-version.json，有新版本弹窗显示更新内容，点「立即更新」自动下载并安装；设置页新增「检查更新」。</td>
+<td><span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="gh-proxy.org">gh-proxy.org</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v4.gh-proxy.org">v4.gh-proxy.org</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v6.gh-proxy.org">v6.gh-proxy.org</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="cdn.gh-proxy.org">cdn.gh-proxy.org</a><span class="sz">61.11 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">2.0.2</span></td>
+<td>2026-12-26</td>
+<td>账号改存香港服务器：邮箱 + 密码注册 / 登录（astrlocal.zly.l.cd/account.php）；新增网页版账号页 astrlocal.zly.l.cd/account.html，可设头像和用户名；手机端点头像打开网页，侧边栏同步显示头像 + 用户名。</td>
+<td><span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.10 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">2.0.1</span></td>
+<td>2026-12-25</td>
+<td>新增「AstrLocal 账号」：设置旁多一个「账号」页，用邮箱注册 / 登录，账号统一显示为 AstrLocal账号；登录后侧边栏标题下方显示账号名。注册接口 cat-email.cnplaymc.xyz（POST JSON，邮箱字段 target）。</td>
+<td><span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.09 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">2.0.0</span></td>
+<td>2026-12-25</td>
+<td>机器人接入 GBox 外部 AI 应用（Gemini / ChatGPT / Claude / Grok 等）：机器人页「GBox」可下载 GBox 容器（gboxlab.com，自带 Google Play 商店），装好后 AI 自动在 GBox 商店里下应用；打开开关即加入模型列表，QQ 消息转发进外部应用再读回回答。新增 Claude、Grok、Copilot、Perplexity、DeepSeek。版本号升到 2.0.0，此版本起不再上传香港服务器。</td>
+<td><span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.1.0/AstrLocal-2.1.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.08 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.10.2</span></td>
+<td>2026-12-23</td>
+<td>新增应用背景：设置里从相册选图做整个应用的壁纸，可调压暗程度，带 N0VA 人工桌面官网入口。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.10.2.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.10.2.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.2/AstrLocal-1.10.2.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.2/AstrLocal-1.10.2.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.2/AstrLocal-1.10.2.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.2/AstrLocal-1.10.2.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.07 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.10.1</span></td>
+<td>2026-12-23</td>
+<td>隐藏 gbox 入口。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.10.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.10.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.1/AstrLocal-1.10.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.1/AstrLocal-1.10.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.1/AstrLocal-1.10.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.1/AstrLocal-1.10.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.06 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.10.0</span></td>
+<td>2026-12-22</td>
+<td>后台保活增强：5 分钟看门狗 + 开机/重装自启 + 服务内 30 秒巡检自动重启；QQ 官方机器人断线自动重连。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.10.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.10.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.0/AstrLocal-1.10.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.0/AstrLocal-1.10.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.0/AstrLocal-1.10.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.10.0/AstrLocal-1.10.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">61.05 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.9.4</span></td>
+<td>2026-12-19</td>
+<td>AI 工具不再卡无障碍：操控开关打开后，沙箱 <code>shell</code>、文件读写、<code>pack</code> 打包都能直接用（只有屏幕点击/滑动还需要无障碍）。接入 AppPackager 的 Gradle + JDK 工具链：开发页「AI 打包」下载工具链、填 SDK 路径后 AI 可以自己改工程并打包 APK。模型列表改成「一个提供商 → 多个模型」，同一地址折叠成一组；模型页添加框改称「提供商名称」。机器人 <code>/model</code> 改为列出软件里所有模型并附切换指令（<code>/model 提供商 模型名</code> 或 <code>/model 序号</code>，Telegram 带可点按钮）；上传的附件在气泡里只显示文件名。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.9.4.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.9.4.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.4/AstrLocal-1.9.4.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.4/AstrLocal-1.9.4.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.4/AstrLocal-1.9.4.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.4/AstrLocal-1.9.4.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">60.94 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.9.3</span></td>
+<td>2026-12-17</td>
+<td>AI 终于能用沙箱了：手机操控模式新增 <code>shell</code> 工具，AI 可在内置 PRoot + Alpine 里执行命令（<code>cwd</code> 默认 <code>/root</code>，可调超时），每次执行前弹窗确认，结果连同退出码回传（上限 6000 字，超出提示用 head/tail/grep）。<code>/host</code> 映射应用工作区，AI 可读写文件，也能 <code>apk add</code> 装工具。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.9.3.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.9.3.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.3/AstrLocal-1.9.3.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.3/AstrLocal-1.9.3.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.3/AstrLocal-1.9.3.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.3/AstrLocal-1.9.3.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">60.91 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.9.2</span></td>
+<td>2026-12-13</td>
+<td>内置 PRoot + Alpine：真实 Linux 用户态，<code>uname -a</code>、<code>apk add gcc</code> 都能跑（4 MB rootfs 随包，首次解包 5 秒，无需 root / Termux）。云端模型改成「一个提供商多个模型」：填地址点「拉取可用模型」，自动请求 <code>/models</code> 勾选批量添加。修了云端机器人 <code>/ping</code> 报「无模型」的问题（现在报的是它真正在用的那个模型）。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.9.2.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.9.2.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.2/AstrLocal-1.9.2.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.2/AstrLocal-1.9.2.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.2/AstrLocal-1.9.2.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.2/AstrLocal-1.9.2.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">60.91 MB</span></td>
+</tr>
+
+<tr>
+<td><span class="ver">1.9.1</span></td>
+<td>2026-12-13</td>
+<td>内置 CPython 3.12（Chaquopy）：libpython3.12.so 打进 APK，沙箱页可直接写 Python 并运行，自带 requests/与 beautifulsoup4，不再需要装 Termux；Termux 降级为「需要 apt/gcc 时」的可选项。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.9.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.9.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.1/AstrLocal-1.9.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.1/AstrLocal-1.9.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.1/AstrLocal-1.9.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.1/AstrLocal-1.9.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">56.97 MB</span></td>
+</tr>
+
+        <tr>
+          <td><span class="ver">1.9.0</span></td>
+<td>2026-12-10</td>
+<td>机器人会看图和表情包了：Telegram 的 photo/sticker、QQ 的 attachments 都会解析，云端多模态模型直接发图给它看，本地模型走 OCR + 图像标签，纯表情包也会回。新增「沙箱」页，装了 Termux 就能直接跑 bash（Python、gcc 都在里面），AI 也能调用同一套执行器。新增文件直达：打包产物和工作区文件点一下就能用 MT 管理器（优先）或系统文件管理器打开。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.9.0-arm64-v8a.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.9.0-arm64-v8a.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.0/AstrLocal-1.9.0-arm64-v8a.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.0/AstrLocal-1.9.0-arm64-v8a.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.0/AstrLocal-1.9.0-arm64-v8a.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.9.0/AstrLocal-1.9.0-arm64-v8a.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">45.14 MB</span></td>
+        </tr>
+<tr>
+<td><span class="ver">1.8.0</span></td>
+<td>2026-12-08</td>
+<td>鲸鲸人格搬回「人格」页成为内置人格（插件只管「什么时候换」）；/help 列出所有自定义插件指令；插件按钮不再是摆设——Telegram 是能点的 inline 按钮，QQ 这类纯文本平台换成「直接回复刷新」；机器人收到的每句话都带发送人名字（<code>张三: 你好</code>）；新增后台保活（前台服务 + 唤醒锁 + 电池白名单引导）；新增「开发环境」页：真跑 shell、工作区打包、生成 APK 工程骨架。</td>
+<td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.8.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.8.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.8.0/AstrLocal-1.8.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.8.0/AstrLocal-1.8.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.8.0/AstrLocal-1.8.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.8.0/AstrLocal-1.8.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">45.12 MB</span></td>
+</tr>
+        <tr>
+          <td><span class="ver">1.7.1</span></td>
+          <td>2026-12-07</td>
+          <td>修好「开沙箱机器人就废」：沙箱主机连不通会自动回退正式环境，并把落点写进诊断报告（顺带修正凭证字段 clientSecret 与业务错误码读取）。每个机器人可以单独指定模型——一个挂 Gemma、一个挂 DeepSeek，互不抢本机模型。云端模型自己是多模态时，图片直接以 image_url 发给它看，不再先跑本地 OCR；本地识图新增物品/动物/场景标注。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.7.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.7.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.1/AstrLocal-1.7.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.1/AstrLocal-1.7.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.1/AstrLocal-1.7.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.1/AstrLocal-1.7.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">45.09 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.7.0</span></td>
+          <td>2026-12-07</td>
+          <td>内置四项能力：推理力度滑杆（五档，联动最大长度与温度）、鲸鲸人格（模型名含 deepseek 时自动切换，可设为只在云端启用）、长上下文压缩（超预算时把早期对话压成摘要）、/blender 生成可直接运行的 bpy 脚本。提示词只作为文本随请求发送，不在本机执行任何插件代码。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.7.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.7.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.0/AstrLocal-1.7.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.0/AstrLocal-1.7.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.0/AstrLocal-1.7.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.7.0/AstrLocal-1.7.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.98 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.6.1</span></td>
+          <td>2026-12-06</td>
+          <td>时钟改用 NTP 网络校时（ntp.aliyun.com 等 5 台主机 + HTTP 兜底），当前时间随每轮对话注入提示词；QQ 机器人新增「诊断」面板：事件计数、Token 剩余、原始发送响应，可一键复制。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.6.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.6.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.1/AstrLocal-1.6.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.1/AstrLocal-1.6.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.1/AstrLocal-1.6.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.1/AstrLocal-1.6.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.96 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.6.0</span></td>
+          <td>2026-12-06</td>
+          <td>/天气 改为双源真实数据：UAPI + 中国气象局 nmc.cn 对照，Open-Meteo 兜底；支持「城市 区县」写法，行政区划校验避免同名误判。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.6.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.6.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.0/AstrLocal-1.6.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.0/AstrLocal-1.6.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.0/AstrLocal-1.6.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.6.0/AstrLocal-1.6.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.95 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.5.1</span></td>
+          <td>2026-12-06</td>
+          <td>交互修复：输入法回车即发送、发送失败自动还原输入、滚动改为「贴底才跟随」+ 回到底部按钮、附件正文加代码围栏、操控模式首次开启需确认。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.5.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.5.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.1/AstrLocal-1.5.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.1/AstrLocal-1.5.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.1/AstrLocal-1.5.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.1/AstrLocal-1.5.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.94 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.5.0</span></td>
+          <td>2026-12-05</td>
+          <td>自定义插件：指令 + 按钮 + 回答风格三件套，可手写也可让 AI 按需求生成，插件页单独开关；内置 /天气（真实天气，非模型编造）。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.5.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.5.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.0/AstrLocal-1.5.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.0/AstrLocal-1.5.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.0/AstrLocal-1.5.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.5.0/AstrLocal-1.5.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.94 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.4.2</span></td>
+          <td>2026-12-05</td>
+          <td>QQ 群聊修复（三种群事件 + @ 标记清理 + 被动回复转主动的四轮发送）；群管理：踢人、禁言、撤回、黑名单，四项分别可开关。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.4.2.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.4.2.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.2/AstrLocal-1.4.2.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.2/AstrLocal-1.4.2.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.2/AstrLocal-1.4.2.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.2/AstrLocal-1.4.2.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.88 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.4.1</span></td>
+          <td>2026-12-05</td>
+          <td>代码审查后的稳定性修复：模型句柄竞态、重复释放、崩溃取证与飞行记录、后台协程异常兜底。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.4.1.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.4.1.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.1/AstrLocal-1.4.1.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.1/AstrLocal-1.4.1.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.1/AstrLocal-1.4.1.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.1/AstrLocal-1.4.1.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.85 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.4.0</span></td>
+          <td>2026-12-04</td>
+          <td>AI 操控手机（无障碍：点按 / 滑动 / 输入 / 打开应用）、识图（ML Kit 中文 OCR）、上传文件；改文件前先问，选「否」自动另存新文件并告知路径；8 套配色 + 明暗主题。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.4.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.4.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.0/AstrLocal-1.4.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.0/AstrLocal-1.4.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.0/AstrLocal-1.4.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.4.0/AstrLocal-1.4.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">37.85 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.3.0</span></td>
+          <td>2026-12-04</td>
+          <td>QQ 官方机器人改为被动回复；聊天页可直接切模型、思考开关（折叠为「正在思考（N 秒）」）、联网搜索；云端模型、配对码、局域网发现。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.3.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.3.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.3.0/AstrLocal-1.3.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.3.0/AstrLocal-1.3.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.3.0/AstrLocal-1.3.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.3.0/AstrLocal-1.3.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">31.09 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.2.0</span></td>
+          <td>2026-12-03</td>
+          <td>消息平台扩到 15 个（含 QQ 官方、Telegram、Discord、飞书、Slack…）；内置 Cloudflare Tunnel，可一键生成公网地址。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.2.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.2.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.2.0/AstrLocal-1.2.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.2.0/AstrLocal-1.2.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.2.0/AstrLocal-1.2.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.2.0/AstrLocal-1.2.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">31.00 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.1.0</span></td>
+          <td>2026-12-03</td>
+          <td>机器人子系统：消息平台、插件、人格、知识库、定时任务、子代理，全部在手机上跑。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.1.0.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.1.0.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.1.0/AstrLocal-1.1.0.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.1.0/AstrLocal-1.1.0.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.1.0/AstrLocal-1.1.0.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.1.0/AstrLocal-1.1.0.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">13.31 MB</span></td>
+        </tr>
+        <tr>
+          <td><span class="ver">1.0.0</span></td>
+          <td>2026-12-02</td>
+          <td>首个版本：进程内本地推理、ModelScope 模型下载、聊天、OpenAI 兼容接口。</td>
+          <td><a href="https://astrlocal.zly.l.cd/AstrLocal-1.0.0-debug.apk" download>🇭🇰 香港</a> · <a href="https://astrlocal.ccwu.cc/AstrLocal-1.0.0-debug.apk" download>🇭🇰 备用</a> · <span class="ghlabel"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="vertical-align:-2px;margin-right:4px"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub镜像</span><span class="fast">速度快</span>：<a href="https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.0.0/AstrLocal-1.0.0-debug.apk" download title="gh-proxy.org">1 gh-proxy</a> · <a href="https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.0.0/AstrLocal-1.0.0-debug.apk" download title="v4.gh-proxy.org">2 v4</a> · <a href="https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.0.0/AstrLocal-1.0.0-debug.apk" download title="v6.gh-proxy.org">3 v6</a> · <a href="https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v1.0.0/AstrLocal-1.0.0-debug.apk" download title="cdn.gh-proxy.org">4 cdn</a><span class="sz">19.28 MB</span></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="wrap">
+    <div class="sec-head"><div><h2>关于作者</h2><p>有问题、想提需求，下面任意渠道都能找到我。</p></div></div>
+    <div class="author">
+      <div class="person">
+        <div class="avatar">🐟</div>
+        <div><div class="role">作者</div><div class="name">皓影子帝的大肥鱼</div></div>
+        <a class="follow" href="https://space.bilibili.com/3747577897947004" target="_blank" rel="noopener">+ 关注</a>
+      </div>
+      <div class="person">
+        <div class="avatar">🎬</div>
+        <div><div class="role">发布</div><div class="name">皓影子帝ovo</div></div>
+        <a class="follow" href="https://space.bilibili.com/3546594423080960" target="_blank" rel="noopener">+ 关注</a>
+      </div>
+    </div>
+    <div class="contact">
+      <div class="contact-title">📮 联系渠道</div>
+      <div class="contact-grid">
+        <div><span class="ck">Email（反馈）</span><a href="mailto:cnplaymc@qq.com">cnplaymc@qq.com</a> · <a href="mailto:service@cnplaymc.xyz">service@cnplaymc.xyz</a></div>
+        <div><span class="ck">QQ</span><a href="https://wpa.qq.com/msgrd?v=3&amp;uin=2023745900&amp;site=qq&amp;menu=yes" target="_blank" rel="noopener">2023745900</a></div>
+        <div><span class="ck">Bilibili</span><a href="https://space.bilibili.com/3546594423080960" target="_blank" rel="noopener">皓影子帝ovo</a></div>
+        <div><span class="ck">抖音 / TikTok</span>皓影子帝</div>
+        <div><span class="ck">抖音 / TikTok 小号</span>windows1689</div>
+        <div><span class="ck">快手</span>windows1689</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap">
+    <div class="sec-head"><div><h2>常见问题</h2><p>装之前先看一眼，能省不少时间。</p></div></div>
+    <details><summary>需要联网吗？</summary><p>聊天本身不需要。只有下载模型、联网搜索、接消息平台、开隧道这几件事要网。</p></details>
+    <details><summary>我的手机跑得动吗？</summary><p>8GB 内存可以跑 1.7B–3B 的 Q4 量化；6GB 建议 0.6B–1.5B；12GB 以上可以试 7B–8B。存储至少留出模型体积的 1.2 倍。</p></details>
+    <details><summary>为什么只有 arm64？</summary><p>推理库是按 arm64-v8a 编的。32 位设备内存和算力都不足以跑起可用的模型，所以没有出包。</p></details>
+    <details><summary>数据会上传吗？</summary><p>不会。对话、知识库、Key 都存在应用私有目录。除非你自己开了云端模型或联网搜索，否则没有任何出站请求。</p></details>
+    <details><summary>QQ 机器人怎么配？</summary><p>去 q.qq.com 建应用，拿 AppID / AppSecret，申请群聊或单聊消息权限并发布，然后在 App 的「消息平台」里选「QQ 官方机器人」填进去即可。收消息走官方 WebSocket，不依赖第三方协议端。</p></details>
+<details><summary>群聊 @ 了机器人却没反应怎么办？</summary><p>1.4.2 起，在「消息平台 → QQ 官方机器人 → 诊断」里能看到每个事件的到达次数。如果 <code>GROUP_AT_MESSAGE_CREATE</code> 一直是 0，说明平台压根没推消息：确认机器人已被拉进群、后台开了「群聊@机器人」权限、代码里申请过 <code>GROUP_AT_MESSAGE_CREATE</code> 事件。如果计数正常但没回复，面板里的「最近发送错误」会直接给出 HTTP 响应体，再点「发送测试消息」就能定位是权限还是参数问题。</p></details>
+<details><summary>它知道今天几号吗？</summary><p>1.6.1 起会向 ntp.aliyun.com 等 5 台 NTP 服务器校时，并把「当前时间」写进每轮提示词，所以问「今天星期几」不会再按训练数据里的日期瞎猜。全失败时会退到 HTTP 的 Date 头，再不行才用设备时钟。</p></details>
+<details><summary>Linux 沙箱要联网吗？</summary><p>要分两半看。rootfs 和解包是离线的 —— Alpine 3.20 的 4 MB rootfs 直接打在 APK 里，第一次进沙箱解包到应用私有目录，这一步不联网。<code>apk add</code> 要网，走 Alpine 官方源（走宿主网络，不需要额外配置）。另外内置的 CPython 3.12 跑在 App 进程里，写 Python、跑脚本、读写 <code>/host</code> 都不需要网络。</p></details>
+<details><summary>为什么云端模型列表是空的？</summary><p>先看报错：<b>401</b> 是 Key 不对，<b>404</b> 是地址写错了 —— 接口地址要填到 <code>/v1</code> 为止，别带 <code>/chat/completions</code>。如果没报错但列表是空的，说明这个服务没开 <code>/models</code> 接口（不少中转站只放行 chat），直接在下面手填模型名就行。App 会依次试 <code>/v1/models</code>、<code>/models</code>、<code>/model</code> 三种写法，返回的列表会去重排序，最多认 500 个。</p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 AstrLocal · 本地推理，数据留在你自己手里</div>
+    <div style="display:flex;gap:18px">
+      <a href="https://space.bilibili.com/3747577897947004" target="_blank" rel="noopener">哔哩哔哩</a>
+      <a href="#install">下载</a>
+      <a href="#faq">帮助</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

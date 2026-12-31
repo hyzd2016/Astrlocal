@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>页面走丢了 · AstrLocal</title>
+<style>
+  :root{--bg:#06080e;--text:#e9eef9;--dim:#9aa6bf;--violet:#7c6bff;--teal:#35e0d0}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 50% -10%,#141b30,transparent 60%),var(--bg);color:var(--text);
+       font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;padding:24px}
+  h1{font-size:clamp(48px,12vw,110px);margin:0;letter-spacing:-4px;
+     background:linear-gradient(120deg,#c3b8ff,var(--violet) 45%,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{color:var(--dim);margin:10px 0 26px}
+  a{display:inline-block;padding:11px 22px;border-radius:12px;font-weight:650;color:#0a0e17;text-decoration:none;
+    background:linear-gradient(135deg,var(--violet),var(--teal))}
+</style>
+</head>
+<body>
+  <main>
+    <h1>404</h1>
+    <p>这个地址没有东西。可能是链接过期了，或者我改名了。</p>
+    <a id="home" href="/">回首页</a>
+  </main>
+  <script>
+    // 原站挂在根域（astrlocal.top），GitHub Pages 镜像在 /Astrlocal/ 子路径：
+    // 404 的「回首页」按当前路径挑对根目录
+    if (location.pathname.indexOf('/Astrlocal/') === 0) {
+      document.getElementById('home').setAttribute('href', '/Astrlocal/');
+    }
+  </script>
+</body>
+</html>
