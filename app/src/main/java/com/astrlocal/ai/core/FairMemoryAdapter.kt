@@ -64,10 +64,17 @@ object FairMemoryAdapter {
         val r = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent == null) return
-                Log.d(TAG, "Fair memory broadcast: ${intent.action}")
-                when (intent.action) {
-                    ACTION_TRIM -> handleNotification(intent, kill = false)
-                    ACTION_KILL -> handleNotification(intent, kill = true)
+                // onReceive 跑在 HandlerThread 上；goAsync() 让进程在处理完之前保持活跃，
+                // 否则 onReceive 一返回进程就可能被回收，3 秒回执来不及发（系统上限约 10 秒）。
+                val pending = goAsync()
+                try {
+                    Log.d(TAG, "Fair memory broadcast: ${intent.action}")
+                    when (intent.action) {
+                        ACTION_TRIM -> handleNotification(intent, kill = false)
+                        ACTION_KILL -> handleNotification(intent, kill = true)
+                    }
+                } finally {
+                    pending.finish()
                 }
             }
         }
@@ -145,9 +152,8 @@ object FairMemoryAdapter {
             }
 
             Log.d(TAG, "Fair memory handled: $message")
-            if (callback != null) {
-                reply(callback, notifyType, notifyId, RESULT_OK, message)
-            }
+            // callback 可能为 null（adb 调试的扁平广播没有 Binder）：这时用上次缓存的兜底
+            reply(callback, notifyType, notifyId, RESULT_OK, message)
         } catch (t: Throwable) {
             Log.e(TAG, "Fair memory notification failed", t)
         }
@@ -174,38 +180,40 @@ object FairMemoryAdapter {
         }
     }
 
-    private fun reply(binder: IBinder, notifyType: Int, notifyId: Int, result: Int, message: String) {
-        synchronized(this) {
-            try {
-                if (remote == null) {
+    /**
+     * 回执：优先用本次广播带的 callback Binder（系统每次广播都可能是新代理），
+     * 只有本次没有 callback 时才退回缓存的上一个（死亡时由 linkToDeath 清掉）。
+     */
+    private fun reply(binder: IBinder?, notifyType: Int, notifyId: Int, result: Int, message: String) {
+        val target = synchronized(this) {
+            if (binder != null) {
+                if (binder !== remote) {
                     remote = binder
-                    remote?.linkToDeath({
-                        synchronized(this) { remote = null }
-                    }, 0)
+                    try {
+                        binder.linkToDeath({ synchronized(this) { if (remote === binder) remote = null } }, 0)
+                    } catch (e: RemoteException) {
+                        Log.w(TAG, "Unable to link fair memory callback", e)
+                    }
                 }
-            } catch (e: RemoteException) {
-                remote = null
-                Log.w(TAG, "Unable to link fair memory callback", e)
-                return
+                binder
+            } else {
+                remote
             }
-        }
+        } ?: return
 
-        val target = remote ?: return
         val data = Parcel.obtain()
-        val reply = Parcel.obtain()
         try {
             data.writeInt(notifyType)
             data.writeInt(notifyId)
             data.writeInt(result)
             val extra = Bundle().apply { putString("reply", message) }
             data.writeBundle(extra)
-            target.transact(TRANSACTION_EXCEPTION_REPLY, data, reply, IBinder.FLAG_ONEWAY)
-            reply.readException()
+            // 一次性回执：oneway 没有回复包，不能（也不需要）readException
+            target.transact(TRANSACTION_EXCEPTION_REPLY, data, null, IBinder.FLAG_ONEWAY)
             Log.d(TAG, "Fair memory reply type=$notifyType id=$notifyId result=$result")
         } catch (t: Throwable) {
             Log.w(TAG, "Fair memory reply failed", t)
         } finally {
-            reply.recycle()
             data.recycle()
         }
     }

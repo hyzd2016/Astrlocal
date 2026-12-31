@@ -202,8 +202,10 @@ fun AppRoot(container: AppContainer) {
                 events.collect { backProgress = it.progress }
                 backProgress = 0f
                 if (!wide && drawerOpen) drawerOpen = false else screen = Screen.Chat
-            } catch (_: CancellationException) {
+            } catch (e: CancellationException) {
+                // 手势被取消：进度回弹；取消异常要放回去，不要吞（官方示例也是 catch 后 rethrow）
                 backProgress = 0f
+                throw e
             }
         }
 

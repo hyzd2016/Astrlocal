@@ -45,10 +45,8 @@ class KnowledgeStore(context: Context) {
     }
 
     val totalChars: Int get() = _docs.value.sumOf { it.chars }
-    val totalChunks: Int get() {
-        ensureIndex()
-        return chunks.size
-    }
+    /** 分段数直接用文档元数据里的计数：TRIM 后读它不会把内存索引重建回来。 */
+    val totalChunks: Int get() = _docs.value.sumOf { it.chunks }
 
     fun addDocument(name: String, text: String): KbDoc? {
         val clean = text.replace("\r\n", "\n").trim()

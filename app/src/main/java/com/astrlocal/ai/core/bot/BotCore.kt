@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -187,7 +188,8 @@ class BotCore(
         runtimes.values.filterIsInstance<WebChatPlatform>().firstOrNull()
 
     fun stop() {
-        saveMemory()
+        // stop() 可能在主线程调（设置页开关）：落盘扔到 IO 协程里
+        scope.launch { saveMemory() }
         runtimes.values.forEach { runCatching { it.stop() } }
         runtimes.clear()
         runCatching { httpServer?.stop() }
@@ -245,7 +247,8 @@ class BotCore(
         }.onFailure { log("warn", "读取会话记忆失败：${it.message}") }
     }
 
-    private fun saveMemory() {
+    /** 落盘（阻塞 IO）——调用方负责切到 IO 线程。 */
+    private fun writeMemoryNow() {
         runCatching {
             val arr = JSONArray()
             for ((key, turns) in memory) {
@@ -258,8 +261,11 @@ class BotCore(
         }.onFailure { log("warn", "保存会话记忆失败：${it.message}") }
     }
 
-    /** 公平运存 KILL：把会话记忆立刻落盘（系统结束进程前调用）。 */
-    fun flushMemory() = saveMemory()
+    /** 协程里落盘：切到 IO 线程，别在调用方线程（可能是主线程）同步写文件。 */
+    private suspend fun saveMemory() = withContext(Dispatchers.IO) { writeMemoryNow() }
+
+    /** 公平运存 KILL：把会话记忆立刻落盘（在 HandlerThread 上调用，直接阻塞写即可）。 */
+    fun flushMemory() = writeMemoryNow()
 
     // ------------------------------------------------------------------ inbound
 
