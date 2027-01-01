@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.pack
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.system.Os
@@ -13,7 +14,6 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
@@ -65,9 +65,11 @@ class Packager(private val context: Context) {
         root.listFiles()?.filter { it.isDirectory }?.forEach { libDirs.add(File(it, "lib")) }
         for (lib in libDirs) {
             if (!lib.isDirectory) continue
-            lib.listFiles { f -> f.isFile && f.name.startsWith("gradle-launcher") && f.name.endsWith(".jar") }
-                ?.sortedByDescending { it.name }
-                ?.firstOrNull()
+            lib.listFiles { f ->
+                f.isFile && f.name.startsWith("gradle-launcher") && f.name.endsWith(
+                    ".jar"
+                )
+            }?.maxByOrNull { it.name }
                 ?.let { return it }
         }
         return null
@@ -82,7 +84,7 @@ class Packager(private val context: Context) {
         var guard = 0
         while (stack.isNotEmpty() && guard < 20000) {
             guard++
-            val (dir, depth) = stack.removeFirst()
+            val [dir, depth] = stack.removeFirst()
             if (!dir.isDirectory) continue
             val direct = File(dir, "bin/java")
             if (direct.isFile) return direct
@@ -215,8 +217,7 @@ class Packager(private val context: Context) {
     // ---------------- 压缩格式识别 ----------------
 
     private fun looksLikeZip(f: File): Boolean {
-        if (f.length() < 4) return false
-        return runCatching {
+        return f.length() >= 4 && runCatching {
             f.inputStream().use { i ->
                 val b = ByteArray(2)
                 if (i.read(b) < 2) return false
@@ -226,8 +227,7 @@ class Packager(private val context: Context) {
     }
 
     private fun looksLikeAr(f: File): Boolean {
-        if (f.length() < 8) return false
-        return runCatching {
+        return f.length() >= 8 && runCatching {
             f.inputStream().use { i ->
                 val b = ByteArray(8)
                 if (i.read(b) < 8) return false
@@ -275,7 +275,7 @@ class Packager(private val context: Context) {
     /** deb = ar 归档，里面 data.tar.xz 是实际内容 */
     private fun extractDeb(deb: File, dest: File) {
         val ar = ArReader(deb)
-        try {
+        ar.use { ar ->
             while (true) {
                 val entry = ar.next() ?: break
                 val name = entry.name
@@ -290,8 +290,6 @@ class Packager(private val context: Context) {
                     break
                 }
             }
-        } finally {
-            ar.close()
         }
     }
 
@@ -380,9 +378,9 @@ class Packager(private val context: Context) {
         var done = 0L
         val tmp = File(context.cacheDir, "dep.deb")
 
-        for (p in toInstall) {
+        for ((_, filename, size) in toInstall) {
             if (tmp.exists()) tmp.delete()
-            val url = "$base/${p.filename}"
+            val url = "$base/$filename"
             download(url, tmp) { pct, d2, _ ->
                 val overall = if (total > 0) (done + d2) else 0L
                 onProgress(
@@ -392,7 +390,7 @@ class Packager(private val context: Context) {
                 )
             }
             extractDeb(tmp, dest)
-            done += p.size
+            done += size
             onProgress(if (total > 0) ((done * 100) / total).toInt() else 100, done, total)
         }
         tmp.delete()
@@ -807,6 +805,8 @@ class Packager(private val context: Context) {
             .joinToString(":")
     }
 
+    // 故意列常见 SDK 位置候选（/sdcard/…、Termux 的 /data/data/… 都是真实存在的位置）
+    @SuppressLint("SdCardPath")
     private fun findAndroidSdk(): String? {
         val candidates = mutableListOf<String>()
         context.getExternalFilesDir(null)?.let { candidates.add(File(it, "Android/Sdk").absolutePath) }
@@ -829,14 +829,12 @@ class Packager(private val context: Context) {
             if (preferred.exists()) {
                 preferred.walkTopDown()
                     .filter { it.isFile && it.extension.equals("apk", true) }
-                    .sortedByDescending { it.lastModified() }
-                    .firstOrNull()
+                    .maxByOrNull { it.lastModified() }
                     ?.let { return it }
             }
             root.walkTopDown()
                 .filter { it.isFile && it.extension.equals("apk", true) }
-                .sortedByDescending { it.lastModified() }
-                .firstOrNull()
+                .maxByOrNull { it.lastModified() }
                 ?.let { return it }
         }
         return null

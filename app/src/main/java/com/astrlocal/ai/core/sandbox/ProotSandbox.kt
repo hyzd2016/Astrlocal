@@ -1,5 +1,6 @@
 package com.astrlocal.ai.core.sandbox
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.system.Os
@@ -244,6 +245,8 @@ class ProotSandbox(context: Context) {
      * 只认 tar 的三种类型（普通文件 / 目录 / 符号链接）就够 Alpine minirootfs 用了；
      * pax 长名头和 GNU longname 也一并处理，换更新的 rootfs（含长路径）不会崩。
      */
+    // proot 以 guest 进程读这些文件（跨 uid），必须 world-readable
+    @SuppressLint("SetWorldReadable")
     private fun unpackTar(input: InputStream, root: File, onLog: (String) -> Unit): Int {
         val hdr = ByteArray(512)
         var paxPath: String? = null
@@ -280,7 +283,7 @@ class ProotSandbox(context: Context) {
                 skipPadding(input, size)
                 continue
             }
-            if (paxPath != null) name = paxPath!!
+            if (paxPath != null) name = paxPath
             val link = paxLink ?: rawLink
             paxPath = null
             paxLink = null
@@ -356,6 +359,8 @@ class ProotSandbox(context: Context) {
      * filesDir 是 noexec，能执行的只有 nativeLibraryDir。nativeLibraryDir 里随包解出来的 so
      * 一般是 755，但个别 ROM 给 644 —— 每次跑之前补一次执行位，失败也不拦流程。
      */
+    // nativeLibraryDir 里随包的 so 在个别 ROM 上是 644，proot/loader 需 world-readable + 可执行
+    @SuppressLint("SetWorldReadable")
     private fun prepareExecutable() {
         listOf(prootBin, loaderBin).forEach { f ->
             if (f.isFile && (!f.canExecute() || !f.canRead())) {

@@ -568,7 +568,7 @@ class QQOfficialPlatform(
                 updateDetail("发送图片失败：无法解析会话或内容为空")
                 return@withContext false
             }
-            val (kind, id) = target
+            val [kind, id] = target
 
             // 1) 上传图片换 file_info（新版 QQ OpenAPI：file_name 必填、file_data 为纯 Base64；
             //    正式域名已换到 api.bot.qq.com，老 api.sgroup.qq.com 的上传接口会 404，失败再回退旧根）
@@ -603,7 +603,7 @@ class QQOfficialPlatform(
                         .post(uploadBody.toString().toRequestBody(JSON_MEDIA))
                         .build()
                     http.newCall(req).execute().use { resp ->
-                        val raw = resp.body?.string().orEmpty()
+                        val raw = resp.body.string().orEmpty()
                         if (!resp.isSuccessful) {
                             trace("图片上传失败 HTTP ${resp.code}（$host）: ${raw.take(160)}")
                             null
@@ -646,7 +646,7 @@ class QQOfficialPlatform(
                 }
                 val ref = passive[conversationId]
                 val passiveFresh = ref != null && System.currentTimeMillis() - ref.at < 4 * 60_000L
-                val usePassive = round == 1 && passiveFresh && ref!!.msgId.isNotBlank()
+                val usePassive = round == 1 && passiveFresh && ref.msgId.isNotBlank()
                 // 新版 OpenAPI 要求 media 里传 file_info；只有老回包/失败时才退回 file_uuid
                 val media = if (!fileInfo.isNullOrBlank()) JSONObject().put("file_info", fileInfo)
                 else JSONObject().put("file_uuid", fileUuid)
@@ -654,7 +654,7 @@ class QQOfficialPlatform(
                     put("msg_type", 7)
                     put("media", media)
                     if (usePassive) {
-                        put("msg_id", ref!!.msgId)
+                        put("msg_id", ref.msgId)
                         put("msg_seq", ref.seq.incrementAndGet())
                     } else {
                         put("msg_seq", (System.currentTimeMillis() % 100_000L).toInt() + 1)
@@ -674,7 +674,7 @@ class QQOfficialPlatform(
                             trace("图片发送成功 $kind/${id.take(8)}…")
                             return@withContext true
                         }
-                        val raw = resp.body?.string().orEmpty()
+                        val raw = resp.body.string().orEmpty()
                         val code = runCatching { JSONObject(raw).optInt("code", 0) }.getOrDefault(0)
                         trace("图片发送失败 HTTP ${resp.code} code=$code $kind/${id.take(8)}…")
                         when {

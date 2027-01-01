@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- targetSdk 暂留 35：升 36/37 的 edge-to-edge / 预测式返回属运行时行为变更，单独验 -->
+    <!-- targetSdk 已跟到 37（= compileSdk）；留着 ignore，避免以后升 compileSdk 时先被提示卡住 -->
     <issue id="OldTargetApi" severity="ignore" />
-    <!-- 仅 arm64-v8a，不做 x86_64/ChromeOS -->
+    <!-- 四 ABI（含 x86/x86_64），但 ChromeOS 不在目标内 -->
     <issue id="ChromeOsAbiSupport" severity="ignore" />
     <!-- 只有一台 4 核本机，按 model 文件大小判断磁盘余量是刻意的 -->
     <issue id="UsableSpace">
@@ -13,13 +13,12 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>
-    <!-- 局域网/自建端点是明文 http，且允许用户 CA（自签代理）；侧载本地工具按设计接受 -->
+    <!-- 局域网/自建端点是明文 http：NSC 的 base-config 仍 cleartextTrafficPermitted=true，
+         应用层 CleartextPolicy 只放行本机/局域网；侧载本地工具按设计接受 -->
     <issue id="InsecureBaseConfiguration">
         <ignore path="src/main/res/xml/network_security_config.xml" />
     </issue>
-    <issue id="AcceptsUserCertificates">
-        <ignore path="src/main/res/xml/network_security_config.xml" />
-    </issue>
-    <!-- ML Kit 自带的 .so 不是 16 KB 对齐，上游产物，等依赖升级 -->
+    <!-- arm64 已全对齐；x86_64 的 libcloudflared.so 与部分 32 位预编译库仍非 16 KB
+         （docs/evidence/16kb-so-scan-20261229.txt），先整体 ignore -->
     <issue id="Aligned16KB" severity="ignore" />
 </lint>

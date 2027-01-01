@@ -24,8 +24,8 @@ import com.astrlocal.ai.ui.theme.Palette
 @Composable
 fun AccountAvatar(
     path: String,
-    size: Dp = 40.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp
 ) {
     val bitmap = remember(path) {
         if (path.isBlank()) null

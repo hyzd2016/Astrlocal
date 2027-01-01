@@ -4,7 +4,6 @@ import com.astrlocal.ai.core.CleartextPolicy
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -16,6 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
+import androidx.core.net.toUri
+import kotlin.time.Duration.Companion.milliseconds
 
 /** GBox 支持的外部 AI 应用。 */
 data class GboxApp(val id: String, val pkg: String, val title: String)
@@ -105,12 +106,12 @@ object GboxBridge {
 
     /** 去应用商店下载：先 market://，失败回退 Play 网页。返回是否成功发起。 */
     fun install(context: Context, pkg: String): Boolean {
-        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
+        val market = Intent(Intent.ACTION_VIEW, "market://details?id=$pkg".toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(market) }.isSuccess) return true
         val web = Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
+            "https://play.google.com/store/apps/details?id=$pkg".toUri()
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(web) }.isSuccess
     }
@@ -127,7 +128,7 @@ object GboxBridge {
     /** 打开 gboxlab.com。 */
     fun openSite(context: Context): Boolean = runCatching {
         context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(GBOX_SITE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(Intent.ACTION_VIEW, GBOX_SITE.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
         true
     }.getOrDefault(false)
@@ -139,7 +140,7 @@ object GboxBridge {
     fun openInGboxStore(context: Context, pkg: String): Boolean {
         if (!gboxInstalled(context)) return false
         for (url in listOf("market://details?id=$pkg", "virtualmarket://details?id=$pkg")) {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
                 .setPackage(GBOX_PKG)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (runCatching { context.startActivity(intent) }.isSuccess) return true
@@ -162,7 +163,7 @@ object GboxBridge {
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                val body = resp.body ?: return@withContext null
+                val body = resp.body
                 val total = body.contentLength()
                 var done = 0L
                 var last = 0L
@@ -194,14 +195,13 @@ object GboxBridge {
     /** 用系统安装器安装 APK；返回给用户看的提示。 */
     fun installApk(context: Context, file: File): String {
         if (!file.exists() || file.length() == 0L) return "安装包还没下载好"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
+        // minSdk 26 = O，原来的 Build.VERSION.SDK_INT >= O 恒真被 lint 削掉，这里直接判断
+        if (!context.packageManager.canRequestPackageInstalls()) {
             runCatching {
                 context.startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:${context.packageName}")
+                        "package:${context.packageName}".toUri()
                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }
@@ -238,7 +238,7 @@ object GboxBridge {
         var dump = ""
         val loadDeadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < loadDeadline) {
-            delay(1500L)
+            delay(1500L.milliseconds)
             dump = Automation.dump(140)
             if (parse(dump).any {
                     it.label.contains(app.title) || it.label == "安装" ||
@@ -266,7 +266,7 @@ object GboxBridge {
                 !it.editable && (it.label == "打开" || it.label.equals("Open", true))
             }
             if (open != null) return "已在 GBox 商店里装好 ${app.title}，在 GBox 里打开它即可"
-            val btn = items.firstOrNull { it ->
+            val btn = items.firstOrNull {
                 !it.editable && installWords.any { w -> it.label == w || it.label.startsWith(w) }
             }
             if (btn != null) {
@@ -279,7 +279,7 @@ object GboxBridge {
             } else if (tapped) {
                 onStep("正在下载 / 安装，等 GBox 里出现「打开」…")
             }
-            delay(2500L)
+            delay(2500L.milliseconds)
         }
         return if (tapped) {
             "已在 GBox 商店点了「安装」，但还没看到「打开」：请到 GBox 里确认下载进度"
@@ -295,13 +295,13 @@ object GboxBridge {
         if (!openInGboxStore(context, app.pkg)) return false
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
-            delay(1200L)
+            delay(1200L.milliseconds)
             val items = parse(Automation.dump(140))
             val open = items.firstOrNull {
                 !it.editable && (it.label == "打开" || it.label.equals("Open", true))
             }
             if (open != null && Automation.tap(open.index)) {
-                delay(1200L)
+                delay(1200L.milliseconds)
                 return true
             }
         }
@@ -358,7 +358,7 @@ object GboxBridge {
                 up = true
                 break
             }
-            delay(1000L)
+            delay(1000L.milliseconds)
         }
         if (!up) return null
 
@@ -379,7 +379,7 @@ object GboxBridge {
         var stable = 0
         var best = ""
         while (System.currentTimeMillis() < deadline) {
-            delay(1500L)
+            delay(1500L.milliseconds)
             val d = Automation.dump(120)
             val fresh = texts(d, app)
                 .filter { it !in baseline && !isEcho(it, text) }

@@ -344,7 +344,7 @@ object RemoteDiscovery {
         }
 
         http.newCall(builder.build()).execute().use { resp ->
-            val body = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+            val body = runCatching { resp.body.string() }.getOrNull().orEmpty()
             if (!resp.isSuccessful) {
                 throw IOException("HTTP ${resp.code} ${snippet(body)}".trim())
             }

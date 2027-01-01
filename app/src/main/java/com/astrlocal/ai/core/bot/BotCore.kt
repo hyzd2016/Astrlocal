@@ -251,10 +251,12 @@ class BotCore(
     private fun writeMemoryNow() {
         runCatching {
             val arr = JSONArray()
-            for ((key, turns) in memory) {
+            for ([key, turns] in memory) {
                 if (turns.isEmpty()) continue
                 val list = JSONArray()
-                for (t in turns) list.put(JSONObject().put("role", t.role).put("content", t.content))
+                for ((role, content) in turns) {
+                    list.put(JSONObject().put("role", role).put("content", content))
+                }
                 arr.put(JSONObject().put("key", key).put("turns", list))
             }
             memoryFile.writeText(arr.toString())
@@ -357,7 +359,7 @@ class BotCore(
         if (segments.isEmpty()) return
 
         val lastTextIndex = segments.indexOfLast { it.second == null && it.first.isNotBlank() }
-        segments.forEachIndexed { i, (text, sticker) ->
+        segments.forEachIndexed { i, [text, sticker] ->
             if (sticker == null) {
                 if (i == lastTextIndex && buttons.isNotEmpty()) {
                     sendWithButtons(msg.platformId, msg.conversationId, text, buttons)
@@ -920,7 +922,7 @@ class BotCore(
                 return apply("local", "本机 · ${engine.state.value.modelTitle.ifBlank { "未载入" }}")
             }
             val gboxBase = list.size + 2
-            if (index in gboxBase..(gboxBase + gboxApps.size - 1)) {
+            if (index in gboxBase..<gboxBase + gboxApps.size) {
                 val app = gboxApps[index - gboxBase]
                 return apply("gbox:${app.id}", "GBox · ${app.title}")
             }

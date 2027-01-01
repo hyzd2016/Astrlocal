@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.core.content.edit
 
 /**
  * 持久化“已加入模型列表”的 GBox 应用 id 集合（SharedPreferences 名字 "gbox"）。
@@ -30,7 +31,7 @@ class GboxStore(context: Context) {
         if (key.isEmpty()) return
         val next = if (on) _enabled.value + key else _enabled.value - key
         _enabled.value = next
-        runCatching { sp.edit().putStringSet("enabled", next).apply() }
+        runCatching { sp.edit { putStringSet("enabled", next) } }
     }
 
     fun isEnabled(id: String): Boolean = GboxBridge.normalizeId(id) in _enabled.value

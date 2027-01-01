@@ -16,12 +16,12 @@ object Think {
     private const val GT = ">"
     private const val SLASH = "/"
 
-    val OPEN_THINK = LT + "think" + GT
-    val CLOSE_THINK = LT + SLASH + "think" + GT
-    val OPEN_THINKING = LT + "thinking" + GT
-    val CLOSE_THINKING = LT + SLASH + "thinking" + GT
-    val OPEN_REASONING = LT + "reasoning" + GT
-    val CLOSE_REASONING = LT + SLASH + "reasoning" + GT
+    const val OPEN_THINK = LT + "think" + GT
+    const val CLOSE_THINK = LT + SLASH + "think" + GT
+    const val OPEN_THINKING = LT + "thinking" + GT
+    const val CLOSE_THINKING = LT + SLASH + "thinking" + GT
+    const val OPEN_REASONING = LT + "reasoning" + GT
+    const val CLOSE_REASONING = LT + SLASH + "reasoning" + GT
 
     private val START_TAGS = listOf(OPEN_THINK, OPEN_THINKING, OPEN_REASONING)
     private val END_TAGS = listOf(CLOSE_THINK, CLOSE_THINKING, CLOSE_REASONING)

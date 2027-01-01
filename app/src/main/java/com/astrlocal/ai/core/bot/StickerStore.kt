@@ -93,7 +93,7 @@ class StickerStore(context: Context) {
             if (bytes.isEmpty()) return@withContext null
             // 入库前统一归一化（大图降到 1024 边）：群里自动收藏来的也可能是 4000px 截图，
             // 存原图会让后面的解码/预览/发送一路冒险
-            val (safeBytes, safeMime) = runCatching { ImageKit.normalize(bytes, mime, 1024) }
+            val [safeBytes, safeMime] = runCatching { ImageKit.normalize(bytes, mime, 1024) }
                 .getOrDefault(bytes to mime)
             val hash = sha256(safeBytes)
             _items.value.firstOrNull { it.hash == hash }?.let { return@withContext it }
@@ -120,7 +120,7 @@ class StickerStore(context: Context) {
                 createdAt = System.currentTimeMillis(),
                 hash = hash
             )
-            _items.value = _items.value + sticker
+            _items.value += sticker
             save()
             sticker
         }

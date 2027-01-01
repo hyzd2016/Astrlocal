@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Keeps the bot online while the app is in the background: message platforms use long polling /
@@ -152,7 +153,7 @@ class BotService : Service() {
         if (watchdogJob?.isActive == true) return
         watchdogJob = watchdogScope.launch {
             while (isActive) {
-                delay(WATCHDOG_PERIOD_MS)
+                delay(WATCHDOG_PERIOD_MS.milliseconds)
                 runCatching { watchdogTick() }.onFailure { t ->
                     runCatching {
                         (application as? App)?.container?.bot?.log("warn", "看门狗异常：${t.message}")

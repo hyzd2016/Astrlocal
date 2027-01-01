@@ -99,7 +99,7 @@ jstring utf8_to_jstring(JNIEnv * env, const char * data, size_t len) {
         if (i + extra >= len) break;             // truncated tail, caller keeps the remainder
         bool ok = true;
         for (size_t k = 1; k <= extra; ++k) {
-            const unsigned char cc = static_cast<unsigned char>(data[i + k]);
+            const auto cc = static_cast<unsigned char>(data[i + k]);
             if ((cc & 0xC0) != 0x80) { ok = false; break; }
             cp = (cp << 6) | (cc & 0x3Fu);
         }
@@ -244,7 +244,7 @@ Java_com_astrlocal_ai_core_engine_Llama_nativeLoadModel(JNIEnv * env, jobject /*
             std::chrono::steady_clock::now() - started).count();
     LOGI("model loaded in %lld ms: %s", static_cast<long long>(load_ms), file.c_str());
 
-    const uint32_t batch = static_cast<uint32_t>(n_batch > 0 ? n_batch : 256);
+    const auto batch = static_cast<uint32_t>(n_batch > 0 ? n_batch : 256);
     llama_context_params cparams = llama_context_default_params();
     cparams.n_ctx = static_cast<uint32_t>(n_ctx > 0 ? n_ctx : 2048);
     cparams.n_batch = batch;

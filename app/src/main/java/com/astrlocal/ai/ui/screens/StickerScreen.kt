@@ -1,6 +1,5 @@
 package com.astrlocal.ai.ui.screens
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -50,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.bot.Sticker
+import com.astrlocal.ai.core.vision.ImageKit
 import com.astrlocal.ai.ui.components.GlassCard
 import com.astrlocal.ai.ui.components.Pill
 import com.astrlocal.ai.ui.components.PrimaryButton
@@ -58,7 +57,6 @@ import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.astrlocal.ai.core.vision.ImageKit
 import java.io.File
 
 private data class PendingAdd(
@@ -66,7 +64,29 @@ private data class PendingAdd(
     val mime: String,
     val name: String,
     val note: String
-)
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as PendingAdd
+
+        if (!bytes.contentEquals(other.bytes)) return false
+        if (mime != other.mime) return false
+        if (name != other.name) return false
+        if (note != other.note) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = bytes.contentHashCode()
+        result = 31 * result + mime.hashCode()
+        result = 31 * result + name.hashCode()
+        result = 31 * result + note.hashCode()
+        return result
+    }
+}
 
 /**
  * 表情包图库：给机器人收藏表情包、起名字。
@@ -99,7 +119,7 @@ fun StickerScreen(container: AppContainer) {
                     if (raw.size > 8 * 1024 * 1024) error("图片太大（超过 8 MB）")
                     val declared = context.contentResolver.getType(uri) ?: "image/png"
                     // 入库前归一化：大图降到 1024 边。后面识图、预览、发送都只碰小图，不会 OOM
-                    val (bytes, mime) = withContext(Dispatchers.IO) { ImageKit.normalize(raw, declared, 1024) }
+                    val [bytes, mime] = withContext(Dispatchers.IO) { ImageKit.normalize(raw, declared, 1024) }
                     val naming = container.stickers.suggestName(bytes, mime)
                     pendingAdd = PendingAdd(bytes, mime, naming.name, naming.note)
                 }.onFailure { message = "添加失败：${it.message ?: "读图出错"}" }

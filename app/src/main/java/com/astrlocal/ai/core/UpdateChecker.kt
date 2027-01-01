@@ -1,8 +1,8 @@
 package com.astrlocal.ai.core
 
+import androidx.core.content.pm.PackageInfoCompat
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +15,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
+import androidx.core.net.toUri
 
 /** 远程 version.json 里的版本信息（与 chat_app 的格式对齐）。 */
 data class UpdateInfo(
@@ -55,7 +56,9 @@ class UpdateChecker(context: Context) {
 
     val currentVersionCode: Int
         get() = runCatching {
-            app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode.toInt()
+            // longVersionCode 是 API 28+；PackageInfoCompat 在旧系统退回 versionCode
+            val info = app.packageManager.getPackageInfo(app.packageName, 0)
+            PackageInfoCompat.getLongVersionCode(info).toInt()
         }.getOrDefault(0)
 
     val currentVersionName: String
@@ -74,7 +77,7 @@ class UpdateChecker(context: Context) {
                     .build()
                 http.newCall(request).execute().use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    val obj = JSONObject(resp.body?.string().orEmpty())
+                    val obj = JSONObject(resp.body.string().orEmpty())
                     val single = obj.optString("downloadUrl").orEmpty()
                     val list = obj.optJSONArray("downloadUrls")
                     val urls = ArrayList<String>()
@@ -109,7 +112,7 @@ class UpdateChecker(context: Context) {
         _message.value = "正在准备下载…"
         _progress.value = 0f
         var result: File? = null
-        for ((index, url) in info.downloadUrls.withIndex()) {
+        for ([index, url] in info.downloadUrls.withIndex()) {
             val name = if (info.version.isNotBlank()) "AstrLocal-${info.version}.apk" else "update.apk"
             val file = File(app.cacheDir, name)
             val ok = runCatching {
@@ -117,7 +120,7 @@ class UpdateChecker(context: Context) {
                 val request = Request.Builder().url(url).build()
                 http.newCall(request).execute().use { resp ->
                     if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                    val body = resp.body ?: error("响应为空")
+                    val body = resp.body
                     val total = body.contentLength()
                     body.byteStream().use { input ->
                         file.outputStream().use { out ->
@@ -167,7 +170,7 @@ class UpdateChecker(context: Context) {
         runCatching {
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${app.packageName}")
+                "package:${app.packageName}".toUri()
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             app.startActivity(intent)
         }

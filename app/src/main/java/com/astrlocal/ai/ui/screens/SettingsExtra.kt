@@ -73,6 +73,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.net.toUri
 
 /* ------------------------------------------------------------------ 外观 */
 
@@ -256,7 +257,7 @@ fun BackgroundCard(container: AppContainer) {
         Spacer(Modifier.height(8.dp))
         GhostButton("打开 N0VA 官网") {
             runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://n0va.mihoyo.com")))
+                context.startActivity(Intent(Intent.ACTION_VIEW, "https://n0va.mihoyo.com".toUri()))
             }.onFailure {
                 Toast.makeText(context, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
             }

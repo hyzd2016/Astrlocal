@@ -67,7 +67,7 @@ object WebFetch {
         return WebPage(
             url = resp.url.ifBlank { target },
             title = title,
-            text = if (text.isBlank()) "（这个页面没有可读的正文）" else text,
+            text = text.ifBlank { "（这个页面没有可读的正文）" },
             contentType = resp.contentType,
             status = resp.status,
             weak = weak,

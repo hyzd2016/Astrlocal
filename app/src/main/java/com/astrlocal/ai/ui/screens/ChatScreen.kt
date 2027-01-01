@@ -96,13 +96,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.astrlocal.ai.core.AppContainer
-import com.astrlocal.ai.core.gbox.GboxBridge
 import com.astrlocal.ai.core.ChatMessage
 import com.astrlocal.ai.core.InstalledModel
 import com.astrlocal.ai.core.RemoteEndpoint
 import com.astrlocal.ai.core.Think
 import com.astrlocal.ai.core.agent.AskRequest
 import com.astrlocal.ai.core.agent.Automation
+import com.astrlocal.ai.core.gbox.GboxBridge
 import com.astrlocal.ai.core.plugin.Effort
 import com.astrlocal.ai.core.plugin.PluginMeta
 import com.astrlocal.ai.core.plugin.WhalePersona
@@ -884,7 +884,7 @@ private fun ModelPickerDialog(
                     item { Hint("在「模型」页添加云端模型，或用配对码把局域网里另一台手机的模型加进来。") }
                 }
                 // 同一个地址是一个提供商，下面挂它的多个模型
-                remotes.groupBy { "${it.source}|${it.baseUrl}" }.forEach { (_, eps) ->
+                remotes.groupBy { "${it.source}|${it.baseUrl}" }.forEach { [_, eps] ->
                     val first = eps.first()
                     item(key = "g_${first.source}_${first.baseUrl}") {
                         Row(
@@ -1157,7 +1157,7 @@ private fun MessageBubble(
                     .background(Brush.linearGradient(listOf(Palette.Violet.copy(alpha = 0.9f), Color(0xFF5D4DE0))))
                     .padding(horizontal = 14.dp, vertical = 11.dp)
             ) {
-                val (body, files) = remember(m.content) { splitAttachments(m.content) }
+                val [body, files] = remember(m.content) { splitAttachments(m.content) }
                 files.forEachIndexed { index, name ->
                     Row(
                         Modifier.padding(bottom = if (index == files.lastIndex && body.isBlank()) 0.dp else 6.dp),

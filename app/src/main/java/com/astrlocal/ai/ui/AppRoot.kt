@@ -34,12 +34,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.Extension
@@ -48,8 +48,8 @@ import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -90,9 +90,11 @@ import com.astrlocal.ai.ui.components.UpdateDialog
 import com.astrlocal.ai.ui.screens.AccountScreen
 import com.astrlocal.ai.ui.screens.ApiScreen
 import com.astrlocal.ai.ui.screens.ChatScreen
-import com.astrlocal.ai.ui.screens.DevScreen
 import com.astrlocal.ai.ui.screens.ConsoleScreen
 import com.astrlocal.ai.ui.screens.CronScreen
+import com.astrlocal.ai.ui.screens.DevOptionsScreen
+import com.astrlocal.ai.ui.screens.DevScreen
+import com.astrlocal.ai.ui.screens.GboxScreen
 import com.astrlocal.ai.ui.screens.KnowledgeScreen
 import com.astrlocal.ai.ui.screens.ModelHubScreen
 import com.astrlocal.ai.ui.screens.OnboardingScreen
@@ -101,8 +103,6 @@ import com.astrlocal.ai.ui.screens.PlatformsScreen
 import com.astrlocal.ai.ui.screens.PluginsScreen
 import com.astrlocal.ai.ui.screens.SandboxScreen
 import com.astrlocal.ai.ui.screens.SettingsScreen
-import com.astrlocal.ai.ui.screens.GboxScreen
-import com.astrlocal.ai.ui.screens.DevOptionsScreen
 import com.astrlocal.ai.ui.screens.StickerScreen
 import com.astrlocal.ai.ui.screens.SubAgentScreen
 import com.astrlocal.ai.ui.theme.AccentGradient
@@ -191,7 +191,9 @@ fun AppRoot(container: AppContainer) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // 宽屏（平板 / 折叠展开 / 分屏）：窗口宽度 ≥ 600dp 时侧栏常驻、内容限宽居中
-        val wide = maxWidth >= 600.dp
+        // 显式 this.：IDE 的 UnusedBoxWithConstraintsScope 检查认不出隐式接收者的 maxWidth，
+        // 不写 this. 会误报「BoxWithConstraints scope is not used」（命令行 lint 不跑这条检查）
+        val wide = this.maxWidth >= 600.dp
 
         // 预测性返回手势（Android 13+，manifest 里已开 enableOnBackInvokedCallback）：
         // 手势进行中 progress 从 0 到 1，界面跟手做「退回」效果；完成才真的退出当前页，取消则回弹。
@@ -402,7 +404,8 @@ private fun SidePanel(
     val api = container.api
 
     BoxWithConstraints(Modifier.fillMaxHeight()) {
-        val panelWidth = fixedWidth ?: if (maxWidth < 400.dp) maxWidth * 0.94f else 320.dp
+        // 同 192 行附近：显式 this. 让 UnusedBoxWithConstraintsScope 检查认出来
+        val panelWidth = fixedWidth ?: if (this.maxWidth < 400.dp) this.maxWidth * 0.94f else 320.dp
         val groups = Screen.entries.filter { s ->
             when (s) {
                 Screen.Gbox -> settings.gboxExperimental
@@ -428,7 +431,7 @@ private fun SidePanel(
             item(key = "brand") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (account.loggedIn) {
-                        AccountAvatar(account.avatarPath, 40.dp)
+                        AccountAvatar(account.avatarPath, size = 40.dp)
                     } else {
                         Box(
                             Modifier

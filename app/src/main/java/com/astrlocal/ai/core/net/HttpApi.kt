@@ -71,12 +71,12 @@ object HttpApi {
         if (v4 != null) {
             val a = v4.groupValues[1].toIntOrNull() ?: return true
             val b = v4.groupValues[2].toIntOrNull() ?: return true
-            return when {
-                a == 10 || a == 127 || a == 0 -> true
-                a == 192 && b == 168 -> true
-                a == 172 && b in 16..31 -> true
-                a == 169 && b == 254 -> true
-                a == 100 && b in 64..127 -> true      // CGNAT
+            return when (a) {
+                10, 127, 0 -> true
+                192 if b == 168 -> true
+                172 if b in 16..31 -> true
+                169 if b == 254 -> true
+                100 if b in 64..127 -> true      // CGNAT
                 else -> false
             }
         }
@@ -144,7 +144,7 @@ object HttpApi {
                 )
             }
             val builder = Request.Builder().url(target).header("User-Agent", UA)
-            headers.forEach { (k, v) -> if (k.isNotBlank() && !k.equals("User-Agent", true)) builder.header(k, v) }
+            headers.forEach { [k, v] -> if (k.isNotBlank() && !k.equals("User-Agent", true)) builder.header(k, v) }
             if (verb == "HEAD") builder.head() else builder.method(verb, reqBody)
             client.newCall(builder.build()).execute().use { resp ->
                 val bytes = readCapped(resp.body.byteStream(), maxBytes)
@@ -217,7 +217,7 @@ object HttpApi {
     }
 
     /** 把 `k=v&k2=v2` 或 JSON 对象拼成 query 串。 */
-    fun query(params: Map<String, String>): String = params.entries.joinToString("&") { (k, v) ->
+    fun query(params: Map<String, String>): String = params.entries.joinToString("&") { [k, v] ->
         URLEncoder.encode(k, "UTF-8") + "=" + URLEncoder.encode(v, "UTF-8")
     }
 }

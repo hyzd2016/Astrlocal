@@ -314,14 +314,14 @@ class TelegramPlatform(
             return b.build()
         }
 
-        suspend fun attempt(method: String, field: String, filename: String, withCaption: Boolean): Boolean =
+        fun attempt(method: String, field: String, filename: String, withCaption: Boolean): Boolean =
             runCatching {
                 http.newCall(
                     Request.Builder().url("$base/$method")
                         .post(multipart(field, filename, withCaption)).build()
                 ).execute().use { r ->
                     r.isSuccessful && runCatching {
-                        JSONObject(r.body?.string().orEmpty()).optBoolean("ok", false)
+                        JSONObject(r.body.string().orEmpty()).optBoolean("ok", false)
                     }.getOrDefault(false)
                 }
             }.getOrDefault(false)
@@ -331,8 +331,7 @@ class TelegramPlatform(
             "gif" -> attempt("sendAnimation", "animation", "anim.gif", true)
             else -> attempt("sendPhoto", "photo", "photo.$ext", true)
         }
-        if (primary) return true
-        return attempt("sendDocument", "document", "sticker.$ext", true)
+        return primary || attempt("sendDocument", "document", "sticker.$ext", true)
     }
 
     private fun post(url: String, body: String): Boolean = runCatching {

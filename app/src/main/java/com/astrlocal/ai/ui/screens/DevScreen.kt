@@ -155,7 +155,7 @@ fun DevScreen(container: AppContainer) {
             var gradleUrl by rememberSaveable { mutableStateOf(container.settings.value.packGradleUrl) }
             var jdkUrl by rememberSaveable { mutableStateOf(container.settings.value.packJdkUrl) }
             var sdkDir by rememberSaveable { mutableStateOf(container.settings.value.packSdkDir) }
-            var toolVersion by remember { mutableStateOf(0) }
+            var toolVersion by remember { mutableIntStateOf(0) }
             val hasGradle = remember(toolVersion) { container.packager.hasGradle }
             val hasJdk = remember(toolVersion) { container.packager.hasJdk }
             var installText by remember { mutableStateOf("") }

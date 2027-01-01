@@ -16,14 +16,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astrlocal.ai.core.AppContainer
-import com.astrlocal.ai.core.sandbox.ProotSandbox
 import com.astrlocal.ai.ui.components.GhostButton
 import com.astrlocal.ai.ui.components.GlassCard
 import com.astrlocal.ai.ui.components.Pill
@@ -75,7 +73,7 @@ private val HELP = listOf(
     "apk update && apk add --no-cache gcc   装编译器（约 100MB，要网）",
     "apk add --no-cache python3           Alpine 自带的 python3",
     "ls /host              App 的私有目录（文件和模型都在这里）",
-    "echo \$PATH            guest 的 PATH 是 Alpine 的",
+    $$"echo $PATH            guest 的 PATH 是 Alpine 的",
     "clear                 清屏",
     "每条命令都是一个新的 proot 进程；cd 由界面记住，不需要你手动拼路径"
 )
@@ -162,7 +160,7 @@ fun SandboxScreen(container: AppContainer, onBack: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, "返回", tint = Palette.Text)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = Palette.Text)
             }
             Column(Modifier.weight(1f)) {
                 Text("Linux 沙箱", style = MaterialTheme.typography.titleLarge, color = Palette.Text)

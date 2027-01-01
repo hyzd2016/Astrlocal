@@ -134,8 +134,7 @@ fun UpdateDialog(container: AppContainer, info: UpdateInfo) {
                         return@TextButton
                     }
                     scope.launch {
-                        val file = updater.download(info)
-                        if (file == null) return@launch
+                        val file = updater.download(info) ?: return@launch
                         if (!updater.install(file)) {
                             Toast.makeText(ctx, "启动安装失败，请重试", Toast.LENGTH_SHORT).show()
                         }

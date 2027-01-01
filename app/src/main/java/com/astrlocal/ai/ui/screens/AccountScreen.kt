@@ -1,7 +1,6 @@
 package com.astrlocal.ai.ui.screens
 
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Login
-import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Refresh
@@ -46,11 +45,12 @@ import com.astrlocal.ai.ui.components.PrimaryButton
 import com.astrlocal.ai.ui.components.SectionHeader
 import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.launch
+import androidx.core.net.toUri
 
 private fun openAccountWeb(ctx: android.content.Context, account: AccountState) {
     runCatching {
         ctx.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(account.webUrl))
+            Intent(Intent.ACTION_VIEW, account.webUrl.toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }.onFailure {
@@ -82,8 +82,8 @@ fun AccountScreen(container: AppContainer) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         AccountAvatar(
                             account.avatarPath,
-                            62.dp,
-                            Modifier.clickable { openAccountWeb(ctx, account) }
+                            modifier = Modifier.clickable { openAccountWeb(ctx, account) },
+                            size = 62.dp
                         )
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
@@ -115,7 +115,9 @@ fun AccountScreen(container: AppContainer) {
                                 busy = false
                             }
                         }
-                        GhostButton("退出登录", Modifier.weight(1f), Icons.Rounded.Logout) {
+                        GhostButton("退出登录", Modifier.weight(1f),
+                            Icons.AutoMirrored.Rounded.Logout
+                        ) {
                             container.account.logout()
                             msg = "已退出登录"
                         }
@@ -164,7 +166,7 @@ fun AccountScreen(container: AppContainer) {
                         PrimaryButton(
                             "登录",
                             Modifier.weight(1f),
-                            Icons.Rounded.Login,
+                            Icons.AutoMirrored.Rounded.Login,
                             enabled = email.isNotBlank() && password.isNotBlank() && !busy
                         ) {
                             busy = true

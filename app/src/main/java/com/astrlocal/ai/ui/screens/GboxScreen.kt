@@ -54,6 +54,7 @@ import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 private fun mb(bytes: Long): String = "%.1f".format(bytes / 1048576.0)
 
@@ -116,7 +117,7 @@ fun GboxScreen(container: AppContainer) {
     LaunchedEffect(Unit) {
         while (true) {
             refresh()
-            delay(2000L)
+            delay(2000L.milliseconds)
         }
     }
 

@@ -13,6 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
+import androidx.core.content.edit
 
 /**
  * AstrLocal 账号。
@@ -34,7 +35,7 @@ data class AccountState(
     val displayName: String get() = name.ifBlank { "AstrLocal账号" }
 
     val webUrl: String
-        get() = WEB_URL + if (token.isNotBlank()) "#token=" + token else ""
+        get() = WEB_URL + if (token.isNotBlank()) "#token=$token" else ""
 
     private companion object {
         const val WEB_URL = "https://astrlocal.zly.l.cd/account.html"
@@ -69,14 +70,14 @@ class AccountStore(context: Context) {
 
     private fun save(s: AccountState) {
         _state.value = s
-        sp.edit()
-            .putString("email", s.email)
-            .putBoolean("loggedIn", s.loggedIn)
-            .putLong("since", s.since)
-            .putString("token", s.token)
-            .putString("name", s.name)
-            .putString("avatarUrl", s.avatarUrl)
-            .apply()
+        sp.edit {
+            putString("email", s.email)
+                .putBoolean("loggedIn", s.loggedIn)
+                .putLong("since", s.since)
+                .putString("token", s.token)
+                .putString("name", s.name)
+                .putString("avatarUrl", s.avatarUrl)
+        }
     }
 
     /** 注册：POST {"action":"register","email":…,"password":…}，成功即登录。 */
@@ -145,8 +146,8 @@ class AccountStore(context: Context) {
             val request = Request.Builder().url(s.avatarUrl).build()
             http.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
-                val bytes = resp.body?.bytes()
-                if (bytes == null || bytes.isEmpty()) null else {
+                val bytes = resp.body.bytes()
+                if (bytes.isEmpty()) null else {
                     avatarFile.writeBytes(bytes)
                     avatarFile.absolutePath
                 }
@@ -168,7 +169,7 @@ class AccountStore(context: Context) {
             .header("Accept", "application/json")
             .build()
         http.newCall(request).execute().use { resp ->
-            val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+            val text = runCatching { resp.body.string() }.getOrNull().orEmpty()
             val obj = runCatching { JSONObject(text) }.getOrNull()
                 ?: throw IllegalStateException("HTTP ${resp.code}")
             if (!resp.isSuccessful) {

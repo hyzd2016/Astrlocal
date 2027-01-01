@@ -48,7 +48,7 @@ object PyRuntime {
     fun version(context: Context): String {
         ensure(context)?.let { return "启动失败：$it" }
         return runCatching {
-            val v = python.getModule("sys").get("version").toString()
+            val v = python.getModule("sys")["version"].toString()
             "CPython " + v.substringBefore(" (")
         }.getOrElse { "未知" }
     }
@@ -76,15 +76,15 @@ object PyRuntime {
         val sys = python.getModule("sys")
         val out = io.callAttr("StringIO")
         val err = io.callAttr("StringIO")
-        val oldOut = sys.get("stdout")
-        val oldErr = sys.get("stderr")
+        val oldOut = sys["stdout"]
+        val oldErr = sys["stderr"]
         var error = ""
         try {
-            sys.put("stdout", out)
-            sys.put("stderr", err)
+            sys["stdout"] = out
+            sys["stderr"] = err
             val builtins = python.getModule("builtins")
             val globals = builtins.callAttr("dict")
-            globals.put("__name__", PyObject.fromJava("__main__"))
+            globals["__name__"] = PyObject.fromJava("__main__")
             builtins.callAttr("exec", code, globals, globals)
         } catch (e: PyException) {
             error = (e.message ?: "Python 异常").trim()

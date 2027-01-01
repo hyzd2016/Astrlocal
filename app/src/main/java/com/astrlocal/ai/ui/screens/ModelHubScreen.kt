@@ -1,6 +1,5 @@
 package com.astrlocal.ai.ui.screens
 
-import com.astrlocal.ai.core.CleartextPolicy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.astrlocal.ai.core.AppContainer
-import com.astrlocal.ai.core.gbox.GboxBridge
+import com.astrlocal.ai.core.CleartextPolicy
 import com.astrlocal.ai.core.DlState
 import com.astrlocal.ai.core.Fit
 import com.astrlocal.ai.core.InstalledModel
@@ -80,9 +79,9 @@ import com.astrlocal.ai.core.LanPeer
 import com.astrlocal.ai.core.ModelCatalog
 import com.astrlocal.ai.core.ModelEntry
 import com.astrlocal.ai.core.PairClient
-import com.astrlocal.ai.core.RemoteEndpoint
 import com.astrlocal.ai.core.RemoteDiscovery
-import com.astrlocal.ai.ui.components.DividerLine
+import com.astrlocal.ai.core.RemoteEndpoint
+import com.astrlocal.ai.core.gbox.GboxBridge
 import com.astrlocal.ai.ui.components.Dot
 import com.astrlocal.ai.ui.components.FitBadge
 import com.astrlocal.ai.ui.components.GhostButton
@@ -399,7 +398,7 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
                     }
                     // 同一个地址算同一个提供商：一个提供商下面挂多个模型，展开才能选
                     var collapsed by remember { mutableStateOf(setOf<String>()) }
-                    remotes.groupBy { "${it.source}|${it.baseUrl}" }.forEach { (key, eps) ->
+                    remotes.groupBy { "${it.source}|${it.baseUrl}" }.forEach { [key, eps] ->
                         val first = eps.first()
                         val open = key !in collapsed
                         Row(
@@ -492,7 +491,7 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
 
         items(GboxBridge.APPS, key = { "gbox_${it.id}" }) { app ->
             val isInstalled = GboxBridge.usable(container.appContext, app)
-            val enabled = app.id in container.gbox.enabled.value
+            val enabled = app.id in container.gbox.enabled.collectAsState().value
             val active = settings.activeModelId == "gbox:${app.id}"
             GlassCard(
                 Modifier.fillMaxWidth(),
