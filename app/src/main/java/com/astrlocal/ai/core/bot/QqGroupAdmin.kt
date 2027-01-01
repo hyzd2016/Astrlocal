@@ -154,12 +154,11 @@ object QqGroupAdmin {
         openId: String,
         add: Boolean
     ): AdminResult {
-        val member = JSONObject()
-            .put("op", if (add) "add" else "del")
-            .put("member_openid", openId)
         return run(
             http, base, token, appId, "POST", "/v2/groups/${enc(group)}/member_blacklist",
-            JSONObject().put("members", JSONArray().put(member))
+            JSONObject()
+                .put("op", if (add) "add" else "del")
+                .put("member_openids", JSONArray().put(openId))
         )
     }
 
@@ -180,7 +179,7 @@ object QqGroupAdmin {
         AdminResult(false, "请求失败：${t::class.java.simpleName}: ${t.message}", "")
     }
 
-    private fun enc(s: String): String = s.trim()
+    private fun enc(s: String): String = runCatching { java.net.URLEncoder.encode(s.trim(), "UTF-8") }.getOrDefault(s.trim())
 
     private fun rfc3339(at: Long): String {
         val f = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)

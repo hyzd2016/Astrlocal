@@ -2,6 +2,17 @@
 
 AstrLocal 各版本的更新说明（从 README 抽出，按版本从新到旧排列）。
 
+## 2.3.0 更新（SnowLuma 平台 + 鲸鲸人格重写）
+
+| 项目 | 说明 |
+| --- | --- |
+| SnowLuma | 新增消息平台「QQ / SnowLuma」：OneBot v11 **正向 WebSocket**，由 App 主动连 SnowLuma 的 ws 服务器（填 `ws://主机:端口` + token），不需要公网回调；支持私聊、群聊、图片/表情包（base64 直发），`autoApprove` 填 true 可自动同意好友与入群请求 |
+| 鲸鲸人格 | 「人格」页内置鲸鲸提示词改为贴吧风格的日常聊天人格：平淡简短、随意、读空气、不奉承；模型名里带 deepseek 时自动切换（开关与「只对云端生效」不变） |
+| 平台同步 | 同步上游 2.2.0：机器人网络调用（对话里贴链接自动抓正文、`/fetch`、`/api`）、上传表情包闪退修复 |
+| 收消息格式 | 机器人发给 AI 的收到消息改成 `[昵称 (openid)] 内容`（如 `[皓影子帝ovo (3F051CDF8BE2005724E30633AFC22793)] Hello`），模型能分清群聊里谁是谁 |
+| API 协议 | 云端模型新增 API 协议选择：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages；添加模型时可选协议，分别走 `/chat/completions`、`/responses`、`/messages`（Anthropic 用 `x-api-key` + `anthropic-version` 鉴权），模型选择器与提供商分组里会显示非默认协议 |
+| 版本号 | 升级到 2.3.0（versionCode 30） |
+
 ## 2.2.0 更新（机器人网络调用 + 表情包闪退修复）
 
 | 项目 | 说明 |

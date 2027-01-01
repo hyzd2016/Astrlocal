@@ -904,7 +904,8 @@ private fun ModelPickerDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                (if (first.isLan) "局域网" else "云端") + " · ${eps.size} 个模型",
+                                (if (first.isLan) "局域网" else "云端") + " · ${eps.size} 个模型" +
+                                    (if (first.api == RemoteEndpoint.API_CHAT) "" else " · ${RemoteEndpoint.apiLabelOf(first.api)}"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Palette.TextFaint
                             )

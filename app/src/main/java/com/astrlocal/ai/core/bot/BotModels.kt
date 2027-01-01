@@ -62,6 +62,18 @@ enum class PlatformKind(
         "把本机地址填到 OneBot 实现的「HTTP 上报」里：http://<手机IP>:<端口>/onebot，" +
             "再把它的 HTTP API 地址填在上面。适用于 Lagrange.OneBot、LLOneBot 这类自建实现。"
     ),
+    SNOWLUMA(
+        "QQ / SnowLuma",
+        "SnowLuma · OneBot v11 正向 WebSocket",
+        listOf(
+            PField("wsUrl", "WebSocket 地址", "ws://192.168.1.10:3001"),
+            PField("token", "Access Token（可空）", "", secret = true),
+            PField("autoApprove", "自动同意好友 / 入群请求（填 true 启用）", "false")
+        ),
+        "SnowLuma（github.com/TomyJan/SnowLuma）是 QQ 的 OneBot v11 运行时。在它的 WebUI 里新建「正向 WebSocket（ws 服务器）」，" +
+            "记下端口和 token，把 ws://<主机>:<端口> 填到这里即可。和「QQ / OneBot v11」不同，这条连接由本 App 主动连上去收事件、发消息，" +
+            "不需要公网回调地址；支持私聊、群聊、图片/表情包，autoApprove 填 true 会自动同意好友与入群请求。"
+    ),
     WEBCHAT(
         "内置网页聊天",
         "手机开网页就能对话，零配置",

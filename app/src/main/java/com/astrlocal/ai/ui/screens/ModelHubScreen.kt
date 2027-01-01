@@ -421,7 +421,9 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    "${eps.size} 个模型 · ${first.baseUrl}",
+                                    "${eps.size} 个模型" +
+                                        (if (first.api == RemoteEndpoint.API_CHAT) "" else " · ${RemoteEndpoint.apiLabelOf(first.api)}") +
+                                        " · ${first.baseUrl}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Palette.TextFaint,
                                     maxLines = 1,
@@ -596,7 +598,7 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
     if (showCloud) {
         CloudModelDialog(
             onDismiss = { showCloud = false },
-            onAdd = { name, baseUrl, apiKey, models, ctxSize, maxTokens ->
+            onAdd = { name, baseUrl, apiKey, api, models, ctxSize, maxTokens ->
                 val base = RemoteEndpoint.sanitizeBase(baseUrl)
                 val key = apiKey.trim()
                 // 一个模型一条记录：同一 baseUrl 靠 guessId(base, model) 区分开，
@@ -616,6 +618,7 @@ fun ModelHubScreen(container: AppContainer, onGoChat: () -> Unit) {
                         baseUrl = base,
                         apiKey = key,
                         model = m,
+                        api = api,
                         source = "cloud",
                         ctxSize = ctxSize,
                         maxTokens = maxTokens
@@ -963,11 +966,12 @@ private fun HubField(
 @Composable
 private fun CloudModelDialog(
     onDismiss: () -> Unit,
-    onAdd: (name: String, baseUrl: String, apiKey: String, models: List<String>, ctxSize: Int, maxTokens: Int) -> Unit
+    onAdd: (name: String, baseUrl: String, apiKey: String, api: String, models: List<String>, ctxSize: Int, maxTokens: Int) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var baseUrl by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
+    var api by remember { mutableStateOf(RemoteEndpoint.API_CHAT) }
     var model by remember { mutableStateOf("") }
     // 云端端点自己的上限（留空 = 32k 上下文 / 4k 输出），不再跟本地模型那套 ctxSize / 2048 走
     var ctxText by remember { mutableStateOf("") }
@@ -990,12 +994,59 @@ private fun CloudModelDialog(
         onDismiss = onDismiss
     ) {
         HubField("提供商名称", name, { name = it }, placeholder = "DeepSeek", hint = "一个提供商下面可以挂多个模型，拉取列表后勾选多个即可")
+
+        Text("API 协议", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+        Spacer(Modifier.height(4.dp))
+        RemoteEndpoint.API_OPTIONS.forEach { (value, label) ->
+            val selected = api == value
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) Palette.Violet.copy(alpha = 0.18f) else Palette.Surface.copy(alpha = 0.6f))
+                    .border(
+                        1.dp,
+                        if (selected) Palette.Violet.copy(alpha = 0.7f) else Palette.Stroke,
+                        RoundedCornerShape(12.dp)
+                    )
+                    .clickable { api = value }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, if (selected) Palette.Violet else Palette.TextFaint, CircleShape)
+                        .padding(3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.VioletSoft))
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Text)
+                    Text(
+                        when (value) {
+                            RemoteEndpoint.API_RESPONSES -> "POST /responses"
+                            RemoteEndpoint.API_ANTHROPIC -> "POST /messages · x-api-key 鉴权"
+                            else -> "POST /chat/completions（多数服务用这个）"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Palette.TextFaint
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+
         HubField(
             "接口地址",
             baseUrl,
             { baseUrl = it },
-            placeholder = "https://api.openai.com/v1",
-            hint = "填到 /v1 为止，不要带 /chat/completions",
+            placeholder = if (api == RemoteEndpoint.API_ANTHROPIC) "https://api.anthropic.com/v1" else "https://api.openai.com/v1",
+            hint = if (api == RemoteEndpoint.API_ANTHROPIC) "填到 /v1 为止；不需要带 /messages" else "填到 /v1 为止，不要带 /chat/completions",
             keyboardType = KeyboardType.Uri
         )
         HubField("API Key", apiKey, { apiKey = it }, placeholder = "sk-…", password = true)
@@ -1017,7 +1068,7 @@ private fun CloudModelDialog(
                 picked = emptySet()
                 scope.launch {
                     try {
-                        val ids = RemoteDiscovery.discoverModels(baseUrl, apiKey)
+                        val ids = RemoteDiscovery.discoverModels(baseUrl, apiKey, api)
                         models = ids
                         if (ids.isEmpty()) {
                             error = "服务没返回模型列表，可以在下面手填模型名"
@@ -1157,7 +1208,7 @@ private fun CloudModelDialog(
                 val chosen = if (picked.isNotEmpty()) models.filter { it in picked } else listOf(model)
                 val ctxSize = ctxText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
                 val maxTokens = maxText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
-                onAdd(name, baseUrl, apiKey, chosen, ctxSize, maxTokens)
+                onAdd(name, baseUrl, apiKey, api, chosen, ctxSize, maxTokens)
             }
         }
     }

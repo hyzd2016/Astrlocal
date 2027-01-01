@@ -19,6 +19,7 @@ import com.astrlocal.ai.core.plugin.BotPluginBridge
 import com.astrlocal.ai.core.plugin.CustomPlugin
 import com.astrlocal.ai.core.plugin.Effort
 import com.astrlocal.ai.core.plugin.WhalePersona
+import com.astrlocal.ai.core.sandbox.ProotSandbox
 import com.astrlocal.ai.core.vision.Vision
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +63,7 @@ class BotCore(
     private val remote: RemoteClient? = null,
     private val web: WebSearch? = null,
     val stickers: StickerStore,
+    private val sandbox: ProotSandbox? = null,
     private val searchConfig: () -> SearchConfig = { SearchConfig() }
 ) {
 
@@ -163,6 +165,7 @@ class BotCore(
         PlatformKind.QQOFFICIAL -> QQOfficialPlatform(cfg, http) { handleInbound(it) }
         PlatformKind.DISCORD -> DiscordPlatform(cfg, http) { handleInbound(it) }
         PlatformKind.ONEBOT -> OneBotPlatform(cfg, http)
+        PlatformKind.SNOWLUMA -> SnowLumaPlatform(cfg, http) { handleInbound(it) }
         PlatformKind.WEBHOOK -> WebhookPlatform(cfg)
         PlatformKind.WEBCHAT -> WebChatPlatform(cfg)
         PlatformKind.KOOK -> KookPlatform(cfg, http) { handleInbound(it) }
@@ -475,10 +478,11 @@ class BotCore(
             }
         }
 
-        // 群里全是一个「用户」在说话，模型分不清谁是谁；把发送人名字放在最前面
+        // 群里全是一个「用户」在说话，模型分不清谁是谁；把发送人名字和 openid 放在最前面
         val speaker = msg.userName.trim().ifBlank { if (msg.isGroup) "群成员" else "用户" }
+        val uid = msg.userId.trim()
         val spoken = text.ifBlank { "（只发了图，没写字）" }
-        val labeled = "$speaker: $spoken$visionNote"
+        val labeled = "[$speaker${if (uid.isBlank()) "" else " ($uid)"}] $spoken$visionNote"
         history.add(com.astrlocal.ai.core.ChatMessage(role = "user", content = labeled + extra))
 
         // 联网搜索（聊天页开关同一个值；机器人这边也照做，命中才拼进提示词）
@@ -695,6 +699,9 @@ class BotCore(
 
             "model", "模型" -> modelCommand(msg, arg)
 
+            // 沙箱（所有消息平台共用）：/sh 在手机内置 Alpine 沙箱里执行命令
+            "sh", "shell", "exec", "沙箱", "运行" -> sandboxCommand(arg)
+
             "time", "时间" -> Clock.stamp() + "\n（" + Clock.human() + "）\n时间来源：" + Clock.state.value.source
 
             "calc", "算" -> if (pluginOn("cmd_calc")) {
@@ -705,6 +712,39 @@ class BotCore(
             "whoami" -> "平台：${msg.platformName}\n会话：${msg.conversationName} (${msg.conversationId})\n用户：${msg.userName} (${msg.userId})\n群聊：${if (msg.isGroup) "是" else "否"}"
 
             else -> null
+        }
+    }
+
+    // ------------------------------------------------------------------ 沙箱（所有消息平台）
+
+    /** /sh <命令>：在手机内置的 Alpine + proot 沙箱里以 root 执行，工作区是 /workspace。 */
+    private suspend fun sandboxCommand(arg: String): String {
+        if (!settings.value.botSandboxEnabled) {
+            return "机器人沙箱关着，到「设置 → 网络调用（机器人）」打开「沙箱」。"
+        }
+        val sb = sandbox ?: return "沙箱不可用。"
+        if (arg.isBlank()) {
+            return "用法：/sh <命令>\n" +
+                "在手机内置的 Alpine Linux 沙箱里以 root 执行（首次会自动解包，可能要等一会）。\n" +
+                "常用：/sh uname -a · /sh apk add git · /sh ls /workspace\n" +
+                "文件放 /workspace 下，App 的「工作区」能看到；输出最多返回 3200 字，超时会停。"
+        }
+        if (!sb.state.value.ready) {
+            sb.ensureReady { }
+        }
+        if (!sb.state.value.ready) return "沙箱初始化失败：${sb.state.value.message}"
+        val out = StringBuilder()
+        var truncated = false
+        val code = runCatching {
+            sb.runLine(arg, "/root", { line ->
+                if (out.length < 3200) out.append(line).append('\n') else truncated = true
+            }, timeoutSec = 90)
+        }.getOrElse { return "执行失败：${it.message}" }
+        val body = out.toString().trimEnd()
+        return buildString {
+            append("退出码 ").append(code).append('\n')
+            append(if (body.isBlank()) "（无输出）" else body.take(3200))
+            if (truncated) append("\n…（输出过长，已截断）")
         }
     }
 
@@ -929,6 +969,9 @@ class BotCore(
         append("/model 模型列表 / 切换（/model 提供商 模型名 或 /model 序号）\n/stats 运行状态\n/time 当前时间\n/calc 表达式 计算\n/whoami 会话信息\n")
         append("/fetch 链接 抓网页正文（直接发链接也行，会读了再回答）\n")
         append("/api GET 地址 / /api POST 地址 {json} 直连 HTTP 接口\n")
+        if (settings.value.botSandboxEnabled) {
+            append("/sh 命令 在手机 Alpine 沙箱里执行（写代码 / 装软件 / 办公，文件放到 /workspace）\n")
+        }
         // 自定义插件（含内置的 /天气）——之前这里漏了，用户以为插件没生效
         val customs = plugins?.store?.plugins?.value.orEmpty().filter { it.enabled }
         if (customs.isNotEmpty()) {

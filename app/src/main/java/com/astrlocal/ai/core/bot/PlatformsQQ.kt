@@ -570,7 +570,8 @@ class QQOfficialPlatform(
             }
             val (kind, id) = target
 
-            // 1) 上传图片换 file_uuid
+            // 1) 上传图片换 file_info（新版 QQ OpenAPI：file_name 必填、file_data 为纯 Base64；
+            //    正式域名已换到 api.bot.qq.com，老 api.sgroup.qq.com 的上传接口会 404，失败再回退旧根）
             val token = try {
                 ensureToken()
             } catch (t: Throwable) {
@@ -578,35 +579,57 @@ class QQOfficialPlatform(
                 return@withContext false
             }
             val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-            // file_data 有「裸 base64」和「base64:// 前缀」两种流传格式，先试裸的，失败再带前缀重试
+            val ext = when {
+                mime.contains("png", true) -> "png"
+                mime.contains("gif", true) -> "gif"
+                mime.contains("webp", true) -> "webp"
+                else -> "jpg"
+            }
+            val hosts = listOf(UPLOAD_BASE) + listOf(apiBase).filter { it != UPLOAD_BASE }
+            var fileInfo: String? = null
             var fileUuid: String? = null
-            for (prefix in listOf("", "base64://")) {
+            for (host in hosts) {
+                val freshToken = runCatching { ensureToken() }.getOrNull() ?: token
                 val uploadBody = JSONObject()
                     .put("file_type", 1)
-                    .put("file_data", prefix + base64)
+                    .put("file_name", "sticker.$ext")
+                    .put("file_data", base64)
                     .put("srv_send_msg", false)
                 val got = runCatching {
                     val req = Request.Builder()
-                        .url(apiBase + "/v2/$kind/$id/files")
-                        .header("Authorization", "QQBot $token")
+                        .url("$host/v2/$kind/$id/files")
+                        .header("Authorization", "QQBot $freshToken")
                         .header("X-Union-Appid", appId)
                         .post(uploadBody.toString().toRequestBody(JSON_MEDIA))
                         .build()
                     http.newCall(req).execute().use { resp ->
                         val raw = resp.body?.string().orEmpty()
                         if (!resp.isSuccessful) {
-                            trace("图片上传失败 HTTP ${resp.code}（${if (prefix.isEmpty()) "裸 base64" else prefix}）: ${raw.take(120)}")
+                            trace("图片上传失败 HTTP ${resp.code}（$host）: ${raw.take(160)}")
                             null
                         } else {
-                            val o = JSONObject(raw)
-                            o.optString("file_uuid").ifBlank { o.optString("file_info") }.ifBlank { null }
+                            // 新版回包可能包在 data 里：{"data":{"file_info":"…","file_uuid":"…"}}
+                            val whole = runCatching { JSONObject(raw) }.getOrNull()
+                            val o = whole?.optJSONObject("data") ?: whole
+                            val fi = o?.optString("file_info")?.takeIf { it.isNotBlank() && it != "null" }
+                            val fu = o?.optString("file_uuid")?.takeIf { it.isNotBlank() && it != "null" }
+                            if (fi == null && fu == null) {
+                                trace("图片上传回包缺少 file_info/file_uuid（$host）: ${raw.take(160)}")
+                                null
+                            } else {
+                                trace("图片上传成功（$host）: ${raw.take(100)}")
+                                fi to fu
+                            }
                         }
                     }
                 }.getOrNull()
-                fileUuid = got
-                if (!fileUuid.isNullOrBlank()) break
+                if (got != null) {
+                    fileInfo = got.first
+                    fileUuid = got.second
+                    break
+                }
             }
-            if (fileUuid.isNullOrBlank()) {
+            if (fileInfo.isNullOrBlank() && fileUuid.isNullOrBlank()) {
                 updateDetail("图片上传失败（图片可能太大，或机器人没有发图权限）")
                 return@withContext false
             }
@@ -624,10 +647,12 @@ class QQOfficialPlatform(
                 val ref = passive[conversationId]
                 val passiveFresh = ref != null && System.currentTimeMillis() - ref.at < 4 * 60_000L
                 val usePassive = round == 1 && passiveFresh && ref!!.msgId.isNotBlank()
+                // 新版 OpenAPI 要求 media 里传 file_info；只有老回包/失败时才退回 file_uuid
+                val media = if (!fileInfo.isNullOrBlank()) JSONObject().put("file_info", fileInfo)
+                else JSONObject().put("file_uuid", fileUuid)
                 val body = JSONObject().apply {
                     put("msg_type", 7)
-                    put("content", "")
-                    put("media", JSONObject().put("file_uuid", fileUuid))
+                    put("media", media)
                     if (usePassive) {
                         put("msg_id", ref!!.msgId)
                         put("msg_seq", ref.seq.incrementAndGet())
@@ -918,6 +943,8 @@ class QQOfficialPlatform(
     private companion object {
         const val PROD_BASE = "https://api.sgroup.qq.com"
         const val SANDBOX_BASE = "https://sandbox.api.sgroup.qq.com"
+        /** 新版 QQ OpenAPI 主域名（上传富媒体等新接口在它上面，老域名会 404）。 */
+        const val UPLOAD_BASE = "https://api.bot.qq.com"
         /** 取凭证的候选主站：老域名与新文档域名，谁先给出 token 就认谁。 */
         val TOKEN_HOSTS = listOf(
             "https://bots.qq.com/app/getAppAccessToken",

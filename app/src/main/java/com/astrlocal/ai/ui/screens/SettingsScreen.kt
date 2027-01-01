@@ -354,6 +354,23 @@ fun SettingsScreen(container: AppContainer) {
                         }
                     )
                 }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("机器人沙箱", style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+                        Text(
+                            "所有消息平台可用 /sh 命令在手机 Alpine 沙箱里执行（办公、写代码、装软件）",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Palette.TextFaint
+                        )
+                    }
+                    Switch(
+                        checked = settings.botSandboxEnabled,
+                        onCheckedChange = { on ->
+                            container.settings.update { it.copy(botSandboxEnabled = on) }
+                        }
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "只走 http/https，本机和局域网地址会被拦掉；单次响应最多读 256 KB，超时 30 秒。",

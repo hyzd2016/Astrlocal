@@ -3,6 +3,7 @@ package com.astrlocal.ai.core
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,8 +32,16 @@ data class RemoteEndpoint(
     /** 云端上下文预算（tokens）；0 = 用默认 [DEFAULT_CTX]。不再跟本地引擎的 nCtx 走。 */
     val ctxSize: Int = 0,
     /** 云端单次回复上限（tokens）；0 = 用默认 [DEFAULT_MAX_TOKENS]。 */
-    val maxTokens: Int = 0
+    val maxTokens: Int = 0,
+    /** 接口协议：[API_CHAT] OpenAI Chat Completions、[API_RESPONSES] OpenAI Responses、[API_ANTHROPIC] Anthropic Messages。 */
+    val api: String = API_CHAT
 ) {
+    /** 协议显示名（完整）。 */
+    val apiLabel: String get() = apiLabelOf(api)
+
+    /** 协议显示名（短标签，列表用）。 */
+    val apiShort: String get() = apiShortOf(api)
+
     /** One list row title: name plus host; falls back to the host when the name is blank. */
     val display: String get() = if (name.isBlank()) hostLabel else "$name · $hostLabel"
 
@@ -60,6 +69,32 @@ data class RemoteEndpoint(
     val effectiveMaxTokens: Int get() = maxTokens.takeIf { it > 0 } ?: DEFAULT_MAX_TOKENS
 
     companion object {
+        /** OpenAI Chat Completions（POST /chat/completions，默认）。 */
+        const val API_CHAT = "chat"
+        /** OpenAI Responses（POST /responses）。 */
+        const val API_RESPONSES = "responses"
+        /** Anthropic Messages（POST /messages，x-api-key）。 */
+        const val API_ANTHROPIC = "anthropic"
+
+        /** 三种协议（值 to 完整显示名），顺序即 UI 顺序。 */
+        val API_OPTIONS: List<Pair<String, String>> = listOf(
+            API_CHAT to "OpenAI Chat Completions",
+            API_RESPONSES to "OpenAI Responses",
+            API_ANTHROPIC to "Anthropic Messages"
+        )
+
+        fun apiLabelOf(api: String): String = when (api) {
+            API_RESPONSES -> "OpenAI Responses"
+            API_ANTHROPIC -> "Anthropic Messages"
+            else -> "OpenAI Chat Completions"
+        }
+
+        fun apiShortOf(api: String): String = when (api) {
+            API_RESPONSES -> "Responses"
+            API_ANTHROPIC -> "Anthropic"
+            else -> "Chat"
+        }
+
         /** 云端默认上下文预算 32k（本地小模型那套 2k 上下文不该把云端历史裁掉）。 */
         const val DEFAULT_CTX = 32_768
         /** 云端默认单次回复上限 4k。 */
@@ -190,7 +225,9 @@ class RemoteStore(context: Context) {
                             source = o.optString("source", "cloud").ifBlank { "cloud" },
                             addedAt = o.optLong("addedAt", 0L),
                             ctxSize = o.optInt("ctxSize", 0),
-                            maxTokens = o.optInt("maxTokens", 0)
+                            maxTokens = o.optInt("maxTokens", 0),
+                            api = o.optString("api", RemoteEndpoint.API_CHAT)
+                                .ifBlank { RemoteEndpoint.API_CHAT }
                         )
                     )
                 }
@@ -214,6 +251,7 @@ class RemoteStore(context: Context) {
                         .put("addedAt", e.addedAt)
                         .put("ctxSize", e.ctxSize)
                         .put("maxTokens", e.maxTokens)
+                        .put("api", e.api)
                 )
             }
             file.writeText(JSONObject().put("endpoints", arr).toString())
@@ -264,7 +302,11 @@ object RemoteDiscovery {
      * 成功但列表为空（服务确实不说话）时返回空表，让 UI 建议手填；
      * 三条全失败才抛 [IOException]，消息里带每次尝试的 HTTP 码与响应体片段。
      */
-    suspend fun discoverModels(baseUrl: String, apiKey: String): List<String> =
+    suspend fun discoverModels(
+        baseUrl: String,
+        apiKey: String,
+        api: String = RemoteEndpoint.API_CHAT
+    ): List<String> =
         withContext(Dispatchers.IO) {
             val urls = candidateUrls(baseUrl)
             if (urls.isEmpty()) throw IOException("接口地址为空")
@@ -273,7 +315,7 @@ object RemoteDiscovery {
 
             for (url in urls) {
                 try {
-                    val ids = fetch(url, apiKey)
+                    val ids = fetch(url, apiKey, api)
                     anySuccess = true
                     if (ids.isNotEmpty()) return@withContext ids
                 } catch (c: CancellationException) {
@@ -288,13 +330,18 @@ object RemoteDiscovery {
         }
 
     /** 单次请求：2xx 解析，其余抛带码和片段的 IOException。 */
-    private fun fetch(url: String, apiKey: String): List<String> {
+    private fun fetch(url: String, apiKey: String, api: String = RemoteEndpoint.API_CHAT): List<String> {
         val builder = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
             .get()
-        // key 为空就不带 Authorization：本地服务会把 "Bearer " 当成错误凭证
-        if (apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${apiKey.trim()}")
+        if (api == RemoteEndpoint.API_ANTHROPIC) {
+            builder.header("anthropic-version", "2023-06-01")
+            if (apiKey.isNotBlank()) builder.header("x-api-key", apiKey.trim())
+        } else if (apiKey.isNotBlank()) {
+            // key 为空就不带 Authorization：本地服务会把 "Bearer " 当成错误凭证
+            builder.header("Authorization", "Bearer ${apiKey.trim()}")
+        }
 
         http.newCall(builder.build()).execute().use { resp ->
             val body = runCatching { resp.body?.string() }.getOrNull().orEmpty()
@@ -403,8 +450,28 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
         temperature: Float,
         maxTokens: Int,
         onToken: (String) -> Unit,
-        imageDataUrl: String? = null            // 给了就按 OpenAI 的 image_url 多模态格式发
+        imageDataUrl: String? = null            // 给了就按各协议的多模态格式发
     ): String = withContext(Dispatchers.IO) {
+        when (ep.api) {
+            RemoteEndpoint.API_RESPONSES ->
+                chatResponses(ep, systemPrompt, messages, temperature, maxTokens, onToken, imageDataUrl)
+            RemoteEndpoint.API_ANTHROPIC ->
+                chatAnthropic(ep, systemPrompt, messages, temperature, maxTokens, onToken, imageDataUrl)
+            else ->
+                chatCompletions(ep, systemPrompt, messages, temperature, maxTokens, onToken, imageDataUrl)
+        }
+    }
+
+    /** OpenAI Chat Completions：POST /chat/completions，流式或整包。 */
+    private suspend fun chatCompletions(
+        ep: RemoteEndpoint,
+        systemPrompt: String,
+        messages: List<Pair<String, String>>,
+        temperature: Float,
+        maxTokens: Int,
+        onToken: (String) -> Unit,
+        imageDataUrl: String?
+    ): String {
         val payload = JSONObject()
             .put(
                 "messages",
@@ -439,7 +506,7 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
         // "local" 是「让服务端决定」的占位符，不能当成模型名发出去（有些服务直接 400）
         if (ep.model.isNotBlank() && ep.model != "local") payload.put("model", ep.model)
 
-        http.newCall(post(ep, "/chat/completions", payload.toString())).execute().use { resp ->
+        return http.newCall(post(ep, "/chat/completions", payload.toString())).execute().use { resp ->
             if (!resp.isSuccessful) {
                 throw IllegalStateException("HTTP ${resp.code}: ${errorSnippet(resp)}")
             }
@@ -448,7 +515,7 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
 
             while (true) {
                 // socket 读是阻塞的，一行检查一次取消信号是这里唯一能做到的"可中断"
-                ensureActive()
+                currentCoroutineContext().ensureActive()
                 val line = source.readUtf8Line() ?: break
                 val text = line.trim()
                 if (text.isEmpty()) continue
@@ -476,13 +543,269 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
         }
     }
 
+    /**
+     * OpenAI Responses：POST /responses。
+     * 系统提示走 instructions；历史消息走 input（user/assistant）；多模态用 input_text + input_image。
+     * 流式事件：response.output_text.delta（增量）、response.completed（收尾）、response.failed / error（报错）。
+     */
+    private suspend fun chatResponses(
+        ep: RemoteEndpoint,
+        systemPrompt: String,
+        messages: List<Pair<String, String>>,
+        temperature: Float,
+        maxTokens: Int,
+        onToken: (String) -> Unit,
+        imageDataUrl: String?
+    ): String {
+        val input = JSONArray()
+        messages.forEachIndexed { i, [role, content] ->
+            val last = i == messages.lastIndex
+            val r = if (role == "system") "developer" else role
+            if (last && imageDataUrl != null && role == "user") {
+                // 图文混排：一段文字 + 一张图
+                input.put(
+                    JSONObject().put("role", "user").put(
+                        "content",
+                        JSONArray()
+                            .put(JSONObject().put("type", "input_text").put("text", content))
+                            .put(
+                                JSONObject()
+                                    .put("type", "input_image")
+                                    .put("image_url", imageDataUrl)
+                            )
+                    )
+                )
+            } else {
+                input.put(JSONObject().put("role", r).put("content", content))
+            }
+        }
+
+        val payload = JSONObject()
+            .put("input", input)
+            .put("temperature", temperature.toDouble())
+            .put("max_output_tokens", maxTokens)
+            .put("stream", true)
+        if (systemPrompt.isNotBlank()) payload.put("instructions", systemPrompt)
+        if (ep.model.isNotBlank() && ep.model != "local") payload.put("model", ep.model)
+
+        return http.newCall(post(ep, "/responses", payload.toString())).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("HTTP ${resp.code}: ${errorSnippet(resp)}")
+            }
+            val source = resp.body.source()
+            val out = StringBuilder()
+
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val line = source.readUtf8Line() ?: break
+                val text = line.trim()
+                if (text.isEmpty()) continue
+
+                // 不认 stream 的服务会把整个 response 对象糊回来（可能就一行）
+                if (text.startsWith("{")) {
+                    val whole = extractResponsesText(runCatching { JSONObject(text) }.getOrNull())
+                    if (whole.isNotEmpty()) {
+                        out.append(whole)
+                        onToken(whole)
+                    }
+                    continue
+                }
+
+                if (!text.startsWith("data:")) continue
+                val data = text.removePrefix("data:").trim()
+                if (data.isEmpty()) continue
+                if (data == "[DONE]") break
+                val root = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                val type = root.optString("type")
+                if (type == "response.output_text.delta") {
+                    val d = root.optString("delta")
+                    if (d.isNotEmpty()) {
+                        out.append(d)
+                        onToken(d)
+                    }
+                } else if (type == "response.completed") {
+                    // 有的服务只发 completed 不带增量，这时从完整 response 里取一次
+                    if (out.isEmpty()) {
+                        val whole = extractResponsesText(root.optJSONObject("response") ?: root)
+                        if (whole.isNotEmpty()) {
+                            out.append(whole)
+                            onToken(whole)
+                        }
+                    }
+                } else if (type == "response.failed") {
+                    val err = root.optJSONObject("response")?.optJSONObject("error")
+                    throw IllegalStateException("Responses 失败：${err?.optString("message")?.takeIf { it.isNotBlank() } ?: data.take(200)}")
+                } else if (type == "error") {
+                    val msg = root.optJSONObject("error")?.optString("message") ?: root.optString("message")
+                    throw IllegalStateException("Responses 错误：${msg?.takeIf { it.isNotBlank() } ?: data.take(200)}")
+                }
+            }
+            out.toString()
+        }
+    }
+
+    /**
+     * Anthropic Messages：POST /messages，鉴权走 x-api-key + anthropic-version。
+     * 系统提示走顶层 system；messages 里只能有 user/assistant；多模态用 base64 source。
+     * 流式事件：content_block_delta（delta.type = text_delta）→ delta.text；message_stop 结束。
+     */
+    private suspend fun chatAnthropic(
+        ep: RemoteEndpoint,
+        systemPrompt: String,
+        messages: List<Pair<String, String>>,
+        temperature: Float,
+        maxTokens: Int,
+        onToken: (String) -> Unit,
+        imageDataUrl: String?
+    ): String {
+        val msgs = JSONArray()
+        messages.forEachIndexed { i, [role, content] ->
+            val last = i == messages.lastIndex
+            val r = if (role == "assistant") "assistant" else "user"
+            if (last && imageDataUrl != null) {
+                val parts = JSONArray()
+                    .put(JSONObject().put("type", "text").put("text", content))
+                parseDataUrl(imageDataUrl)?.let { (mime, b64) ->
+                    parts.put(
+                        JSONObject().put("type", "image").put(
+                            "source",
+                            JSONObject()
+                                .put("type", "base64")
+                                .put("media_type", mime)
+                                .put("data", b64)
+                        )
+                    )
+                }
+                msgs.put(JSONObject().put("role", "user").put("content", parts))
+            } else {
+                msgs.put(JSONObject().put("role", r).put("content", content))
+            }
+        }
+
+        val payload = JSONObject()
+            .put("messages", msgs)
+            .put("max_tokens", maxTokens.coerceAtLeast(1))
+            .put("temperature", temperature.toDouble())
+            .put("stream", true)
+        if (systemPrompt.isNotBlank()) payload.put("system", systemPrompt)
+        if (ep.model.isNotBlank() && ep.model != "local") payload.put("model", ep.model)
+
+        return http.newCall(post(ep, "/messages", payload.toString())).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("HTTP ${resp.code}: ${errorSnippet(resp)}")
+            }
+            val source = resp.body.source()
+            val out = StringBuilder()
+
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val line = source.readUtf8Line() ?: break
+                val text = line.trim()
+                if (text.isEmpty()) continue
+
+                // 不认 stream 的服务会把整个 message 对象糊回来
+                if (text.startsWith("{")) {
+                    val whole = extractAnthropicText(runCatching { JSONObject(text) }.getOrNull())
+                    if (whole.isNotEmpty()) {
+                        out.append(whole)
+                        onToken(whole)
+                    }
+                    continue
+                }
+
+                if (!text.startsWith("data:")) continue
+                val data = text.removePrefix("data:").trim()
+                if (data.isEmpty()) continue
+                if (data == "[DONE]") break
+                val root = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                val type = root.optString("type")
+                if (type == "content_block_delta") {
+                    val delta = root.optJSONObject("delta") ?: continue
+                    if (delta.optString("type") == "text_delta") {
+                        val d = delta.optString("text")
+                        if (d.isNotEmpty()) {
+                            out.append(d)
+                            onToken(d)
+                        }
+                    }
+                } else if (type == "message_stop") {
+                    break
+                } else if (type == "error") {
+                    val msg = root.optJSONObject("error")?.optString("message")
+                    throw IllegalStateException("Anthropic 错误：${msg?.takeIf { it.isNotBlank() } ?: data.take(200)}")
+                }
+            }
+            out.toString()
+        }
+    }
+
     // ------------------------------------------------------------------- helpers
 
     private fun baseOf(ep: RemoteEndpoint): String = ep.baseUrl.trim().trimEnd('/')
 
-    /** 没填 key 就不发 Authorization，免得本地服务把 "Bearer " 当成错误凭证。 */
+    /** 没填 key 就不发 Authorization，免得本地服务把 "Bearer " 当成错误凭证；Anthropic 走 x-api-key。 */
     private fun Request.Builder.auth(ep: RemoteEndpoint): Request.Builder =
-        if (ep.apiKey.isBlank()) this else header("Authorization", "Bearer ${ep.apiKey}")
+        if (ep.api == RemoteEndpoint.API_ANTHROPIC) {
+            val withVersion = header("anthropic-version", "2023-06-01")
+            if (ep.apiKey.isBlank()) withVersion else withVersion.header("x-api-key", ep.apiKey.trim())
+        } else if (ep.apiKey.isBlank()) {
+            this
+        } else {
+            header("Authorization", "Bearer ${ep.apiKey.trim()}")
+        }
+
+    /** 从 Responses 的 response 对象里取正文：output[].content[].text（output_text 部件）或 output_text。 */
+    private fun extractResponsesText(root: JSONObject?): String {
+        if (root == null) return ""
+        val sb = StringBuilder()
+        val arr = root.optJSONArray("output")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val content = item.optJSONArray("content") ?: continue
+                for (j in 0 until content.length()) {
+                    val part = content.optJSONObject(j) ?: continue
+                    val type = part.optString("type")
+                    if (type == "output_text" || type == "text") {
+                        val t = part.optString("text")
+                        if (t.isNotEmpty()) sb.append(t)
+                    }
+                }
+            }
+        }
+        if (sb.isEmpty()) {
+            val t = root.optString("output_text")
+            if (t.isNotEmpty()) sb.append(t)
+        }
+        return sb.toString()
+    }
+
+    /** 从 Anthropic 的非流式 message 对象里取正文：content[].text（type = text）。 */
+    private fun extractAnthropicText(root: JSONObject?): String {
+        if (root == null) return ""
+        val arr = root.optJSONArray("content") ?: return ""
+        val sb = StringBuilder()
+        for (i in 0 until arr.length()) {
+            val part = arr.optJSONObject(i) ?: continue
+            if (part.optString("type") == "text") {
+                val t = part.optString("text")
+                if (t.isNotEmpty()) sb.append(t)
+            }
+        }
+        return sb.toString()
+    }
+
+    /** 把 data:image/jpeg;base64,xxx 拆成 (media_type, base64)。 */
+    private fun parseDataUrl(url: String): Pair<String, String>? {
+        if (!url.startsWith("data:")) return null
+        val comma = url.indexOf(',')
+        if (comma < 0) return null
+        val header = url.substring(5, comma)
+        val data = url.substring(comma + 1)
+        if (data.isEmpty()) return null
+        val mime = header.substringBefore(';').substringBefore(' ').ifBlank { "image/png" }
+        return mime to data
+    }
 
     private fun get(ep: RemoteEndpoint, path: String): Request =
         Request.Builder().url(baseOf(ep) + path).auth(ep).get().build()

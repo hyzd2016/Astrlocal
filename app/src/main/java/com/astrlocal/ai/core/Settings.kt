@@ -78,6 +78,8 @@ data class Settings(
     // 网络调用（2.2.0）：机器人读链接 / 直连 HTTP 接口
     val netReadEnabled: Boolean = true,
     val netApiEnabled: Boolean = true,
+    // 机器人沙箱：所有消息平台都能用 /sh 在手机内置 Alpine 沙箱里跑命令（办公 / 写代码 / 装软件）
+    val botSandboxEnabled: Boolean = true,
     val searchProvider: String = "duckduckgo",
     val searchKey: String = "",
     val searchInstance: String = "",
@@ -180,6 +182,7 @@ class SettingsStore(context: Context) {
             stickerAutoCollect = sp.getBoolean("stickerAutoCollect", d.stickerAutoCollect),
             netReadEnabled = sp.getBoolean("netReadEnabled", d.netReadEnabled),
             netApiEnabled = sp.getBoolean("netApiEnabled", d.netApiEnabled),
+            botSandboxEnabled = sp.getBoolean("botSandboxEnabled", d.botSandboxEnabled),
             searchProvider = sp.getString("searchProvider", d.searchProvider) ?: d.searchProvider,
             searchKey = sp.getString("searchKey", d.searchKey) ?: d.searchKey,
             searchInstance = sp.getString("searchInstance", d.searchInstance) ?: d.searchInstance,
@@ -238,6 +241,7 @@ class SettingsStore(context: Context) {
                 .putBoolean("stickerAutoCollect", s.stickerAutoCollect)
                 .putBoolean("netReadEnabled", s.netReadEnabled)
                 .putBoolean("netApiEnabled", s.netApiEnabled)
+                .putBoolean("botSandboxEnabled", s.botSandboxEnabled)
                 .putString("searchProvider", s.searchProvider)
                 .putString("searchKey", s.searchKey)
                 .putString("searchInstance", s.searchInstance)

@@ -53,16 +53,15 @@ class AppContainer(context: Context) {
     val botStore = BotStore(appContext)
     val knowledge = KnowledgeStore(appContext)
     val stickers = StickerStore(appContext)
-    val bot = BotCore(appContext, botStore, knowledge, settings, engine, remotes, remote, web, stickers) { searchConfig() }
+    // ---- Linux 沙箱：内置 Alpine rootfs + proot（用户态，不装 Termux）
+    val sandbox = ProotSandbox(appContext)
+    val bot = BotCore(appContext, botStore, knowledge, settings, engine, remotes, remote, web, stickers, sandbox) { searchConfig() }
 
     // ---- 用户自定义插件（/天气 这类命令，可由 AI 生成）
     val pluginStore = CustomPluginStore(appContext)
     val pluginRunner = PluginRunner(this)
     val pluginDesigner = PluginDesigner(this)
     val botPlugins = BotPluginBridge(this)
-
-    // ---- Linux 沙箱：内置 Alpine rootfs + proot（用户态，不装 Termux）
-    val sandbox = ProotSandbox(appContext)
 
     // ---- 内置 Gradle 打包（移植自 AppPackager）：AI 和「AI 打包」页共用
     val packager = Packager(appContext)
