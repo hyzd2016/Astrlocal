@@ -726,7 +726,7 @@ class BotCore(
     // ------------------------------------------------------------------ 沙箱（所有消息平台）
 
     /** /sh <命令>：在手机内置的 Alpine + proot 沙箱里以 root 执行，工作区是 /workspace。 */
-    private suspend fun sandboxCommand(arg: String): String {
+    private fun sandboxCommand(arg: String): String {
         if (!settings.value.botSandboxEnabled) {
             return "机器人沙箱关着，到「设置 → 网络调用（机器人）」打开「沙箱」。"
         }

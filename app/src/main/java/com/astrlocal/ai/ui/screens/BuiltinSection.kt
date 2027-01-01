@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import com.astrlocal.ai.core.plugin.BlenderScript
 import com.astrlocal.ai.core.plugin.BuiltinKind
 import com.astrlocal.ai.core.plugin.Effort
 import com.astrlocal.ai.core.plugin.WhalePersona
+import com.astrlocal.ai.ui.components.AppSlider
 import com.astrlocal.ai.ui.components.DividerLine
 import com.astrlocal.ai.ui.components.GlassCard
 import com.astrlocal.ai.ui.components.Pill
@@ -69,7 +69,7 @@ fun BuiltinPluginsSection(container: AppContainer) {
         Spacer(Modifier.height(6.dp))
         Text(BuiltinKind.EFFORT.desc, style = MaterialTheme.typography.labelMedium, color = Palette.TextFaint)
         Spacer(Modifier.height(6.dp))
-        Slider(
+        AppSlider(
             value = s.effortLevel.toFloat(),
             onValueChange = { v ->
                 val lv = v.roundToInt().coerceIn(Effort.MIN, Effort.MAX)
@@ -255,7 +255,7 @@ fun EffortDialog(container: AppContainer, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium,
                     color = Palette.TextDim
                 )
-                Slider(
+                AppSlider(
                     value = s.effortLevel.toFloat(),
                     onValueChange = { v ->
                         val lv = v.roundToInt().coerceIn(Effort.MIN, Effort.MAX)

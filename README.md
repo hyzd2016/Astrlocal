@@ -13,7 +13,7 @@ AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 - 包名：`com.astrlocal.ai`
 - 版本：2.3.0（versionCode 30）
 - 最低系统：Android 8.0（API 26），支持 **arm64-v8a / armeabi-v7a / x86_64 / x86**
-- 推理：llama.cpp b12921 静态库 + JNI 进程内运行（CPU，纯离线）
+- 推理：llama.cpp b13880 静态库 + JNI 进程内运行（CPU，纯离线）
 - 脚本：内置 CPython 3.11（Chaquopy 17.2.0，libpython3.11.so 在 APK 内，四 ABI 都有）
 - 沙箱：内置 PRoot 5.1 + Alpine 3.20 minirootfs（4 MB，随包）
 - 构建：AGP 9.5.3（内置 Kotlin）· Gradle 9.9.4 · Kotlin 2.5.0 · JDK 17
@@ -89,7 +89,7 @@ curl http://127.0.0.1:8100/v1/chat/completions \
 
 环境要求：JDK 17+（Gradle 9.9.4 + AGP 9.5.3 实测 JDK 25 也能编；若你的环境在配置阶段报
 `25.0.5.1`，改用 JDK 17 并在 `~/.gradle/gradle.properties` 写 `org.gradle.java.home=…` 或
-`export JAVA_HOME=…`）、Android SDK（platform 35 / build-tools 35）、NDK `28.2.13676358`、CMake `3.22.1`，
+`export JAVA_HOME=…`）、Android SDK（platform 37.2 / build-tools 38.0.0-rc2）、NDK `30.0.16248370`、CMake `4.4.5`，
 以及构建期用的 Python 3.11（带 pip，Chaquopy 要用它跑 `pip install`）。Gradle 由仓库自带的 wrapper
 负责（9.9.4），`distributionUrl` 指向腾讯镜像，本机 `~/.gradle/wrapper/dists` 已有对应解压包时零下载。
 
@@ -122,8 +122,8 @@ NDK / CMake 的版本不走 catalog，在 `gradle.properties` 的 `astr.ndkVersi
 ### 重新编译 llama.cpp 静态库
 
 ```bash
-cmake -S /path/to/llama.cpp-b12921 -B build-android -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" \
+cmake -S /path/to/llama.cpp-b13880 -B build-android -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/30.0.16248370/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF
@@ -133,7 +133,7 @@ cmake --build build-android --target llama -j 8
 产物复制到 `app/src/main/cpp/prebuilt/<abi>/`（`libllama.a`/`libggml*.a`），头文件放 `app/src/main/cpp/prebuilt/include/`。
 换 `-DANDROID_ABI=armeabi-v7a` / `x86` / `x86_64` 即可编其它架构；其中 armeabi-v7a 和 x86 需要再加 `-DGGML_LLAMAFILE=OFF`（否则 `sgemm.cpp` 会因缺少 ARMv8 的 fp16 向量内建而编译失败）。
 
-32 位 ABI（armeabi-v7a / x86）上 b12921 还有两处 `size_t` 常量截断：`llama-quant.cpp` 的 8 GiB 和 `llama-model-loader.cpp` 的 4 GiB 常量会变成 0（编译器报 `-Wconstant-conversion`）。本仓库的 32 位预编译库是把两处按 `#if SIZE_MAX > 0xFFFFFFFFu` 分支、32 位改取 1 GiB 与 `size_t(-1)` 后编的。
+32 位 ABI（armeabi-v7a / x86）上 b13880 还有两处 `size_t` 常量截断：`llama-quant.cpp` 的 8 GiB 和 `llama-model-loader.cpp` 的 4 GiB 常量会变成 0（编译器报 `-Wconstant-conversion`）。本仓库的 32 位预编译库是把两处按 `#if SIZE_MAX > 0xFFFFFFFFu` 分支、32 位改取 1 GiB 与 `size_t(-1)` 后编的。
 ## 已知限制
 
 - 四个 ABI 的原生库都已带齐，但除 arm64 外的三种架构（armeabi-v7a / x86 / x86_64）还未在实机或模拟器上实测

@@ -34,7 +34,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -383,4 +387,32 @@ fun AccentIcon(icon: ImageVector, tint: Color = Palette.VioletSoft, size: Dp = 2
 @Composable
 fun GradientLine(modifier: Modifier = Modifier, height: Dp = 2.dp) {
     Box(modifier.fillMaxWidth().height(height).background(AccentGradient))
+}
+
+/**
+ * Material3 1.5 弃用了无状态的 `Slider(value = …, onValueChange = …, valueRange = …)`，
+ * 换成 SliderState 版本（拖动时回调里要自己写 state.value）。
+ * 这里包一层维持原来的 value/onValueChange 用法：每次组合把外部 value 同步回 state。
+ */
+@Composable
+fun AppSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    colors: SliderColors = SliderDefaults.colors()
+) {
+    val state = rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+    state.value = value
+    Slider(
+        state = state,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors
+    )
 }

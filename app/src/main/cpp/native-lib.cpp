@@ -181,6 +181,28 @@ Engine * as_engine(jlong handle) {
     return reinterpret_cast<Engine *>(static_cast<intptr_t>(handle));
 }
 
+// b13880 起 llama_batch_get_one / llama_decode 已弃用 → llama_batch_ext + llama_process。
+// 旧 API 在 logits == nullptr 时只让 batch 的最后一个 token 输出 logits，这里保持同样语义；
+// 位置按调用方给的起点顺序排（单序列 seq 0）。
+int decode_tokens(llama_context * ctx, const llama_token * ids, size_t n,
+                  llama_pos pos0, bool logits_last) {
+    llama_batch_ext * batch = llama_batch_ext_init(ctx);
+    if (batch == nullptr) return -1;
+    int rc = 0;
+    for (size_t k = 0; k < n; ++k) {
+        const int32_t idx = llama_batch_ext_add_token(batch, 0, ids[k]);
+        if (idx < 0) { rc = -1; break; }
+        const llama_pos pos = pos0 + static_cast<llama_pos>(k);
+        llama_batch_ext_set_pos(batch, idx, &pos);
+        if (logits_last && k + 1 == n) {
+            llama_batch_ext_set_output_logits(batch, idx, true);
+        }
+    }
+    if (rc == 0) rc = llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch);
+    llama_batch_ext_free(batch);
+    return rc;
+}
+
 }  // namespace
 
 extern "C" {
@@ -401,9 +423,10 @@ Java_com_astrlocal_ai_core_engine_Llama_nativeGenerate(JNIEnv * env, jobject /*t
     for (size_t i = common; i < tokens.size(); i += static_cast<size_t>(batch)) {
         const int n = static_cast<int>(
                 std::min(static_cast<size_t>(batch), tokens.size() - i));
-        llama_batch b = llama_batch_get_one(tokens.data() + i, n);
-        if (llama_decode(engine->ctx, b) != 0) {
-            LOGE("llama_decode failed while ingesting prompt (offset %zu, n=%d)", i, n);
+        const int rc = decode_tokens(engine->ctx, tokens.data() + i,
+                                     static_cast<size_t>(n), static_cast<llama_pos>(i), true);
+        if (rc != 0) {
+            LOGE("llama_process failed while ingesting prompt (offset %zu, n=%d, rc=%d)", i, n, rc);
             return env->NewStringUTF("");
         }
     }
@@ -467,9 +490,10 @@ Java_com_astrlocal_ai_core_engine_Llama_nativeGenerate(JNIEnv * env, jobject /*t
             }
         }
 
-        llama_batch b = llama_batch_get_one(&id, 1);
-        if (llama_decode(engine->ctx, b) != 0) {
-            LOGE("llama_decode failed while generating (token %d)", produced);
+        const int rc = decode_tokens(engine->ctx, &id, 1,
+                                     static_cast<llama_pos>(engine->kv.size()), true);
+        if (rc != 0) {
+            LOGE("llama_process failed while generating (token %d, rc=%d)", produced, rc);
             break;
         }
         engine->kv.push_back(id);

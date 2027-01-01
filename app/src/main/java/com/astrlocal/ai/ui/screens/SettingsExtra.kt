@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +60,7 @@ import com.astrlocal.ai.core.Backgrounds
 import com.astrlocal.ai.core.KeepAlive
 import com.astrlocal.ai.core.agent.Automation
 import com.astrlocal.ai.ui.components.AuthorCard
+import com.astrlocal.ai.ui.components.AppSlider
 import com.astrlocal.ai.ui.components.DividerLine
 import com.astrlocal.ai.ui.components.GhostButton
 import com.astrlocal.ai.ui.components.GlassCard
@@ -220,7 +220,7 @@ fun BackgroundCard(container: AppContainer) {
                     color = Palette.TextFaint
                 )
             }
-            Slider(
+            AppSlider(
                 value = settings.bgDim,
                 onValueChange = { v -> container.settings.update { it.copy(bgDim = v) } },
                 valueRange = 0f..0.8f,

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
@@ -25,10 +27,10 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -48,13 +50,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AppContainer
 import com.astrlocal.ai.core.Net
 import com.astrlocal.ai.core.Settings
 import com.astrlocal.ai.core.WebProviders
+import com.astrlocal.ai.ui.components.AppSlider
 import com.astrlocal.ai.ui.components.GhostButton
 import com.astrlocal.ai.ui.components.GlassCard
 import com.astrlocal.ai.ui.components.Pill
@@ -75,7 +77,8 @@ fun SettingsScreen(container: AppContainer) {
     // 隐藏入口：连点版本号 8 次 → 弹出密码框 → 输入 admin 解锁开发者模式
     var devTaps by remember { mutableIntStateOf(0) }
     var devDialog by remember { mutableStateOf(false) }
-    var devPwd by remember { mutableStateOf("") }
+    val devPwdState = rememberTextFieldState()
+    val devPwd = devPwdState.text.toString()
     var devErr by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
 
@@ -101,7 +104,7 @@ fun SettingsScreen(container: AppContainer) {
                     style = MaterialTheme.typography.labelMedium,
                     color = Palette.TextFaint
                 )
-                Slider(
+                AppSlider(
                     value = settings.ctxSize.toFloat(),
                     onValueChange = { v -> set { it.copy(ctxSize = v.toInt()) } },
                     valueRange = 512f..8192f,
@@ -124,7 +127,7 @@ fun SettingsScreen(container: AppContainer) {
                     style = MaterialTheme.typography.labelMedium,
                     color = Palette.TextFaint
                 )
-                Slider(
+                AppSlider(
                     value = settings.threads.toFloat(),
                     onValueChange = { v -> set { it.copy(threads = v.toInt().coerceAtLeast(1)) } },
                     valueRange = 1f..container.device.cores.toFloat().coerceAtLeast(2f),
@@ -142,7 +145,7 @@ fun SettingsScreen(container: AppContainer) {
                     Spacer(Modifier.weight(1f))
                     Pill("${settings.maxTokens} tokens", Palette.Amber, filled = true)
                 }
-                Slider(
+                AppSlider(
                     value = settings.maxTokens.toFloat(),
                     onValueChange = { v -> set { it.copy(maxTokens = v.toInt()) } },
                     valueRange = 64f..2048f,
@@ -166,7 +169,7 @@ fun SettingsScreen(container: AppContainer) {
                     "%.2f".format(settings.temperature),
                     "越低越严谨，越高越发散"
                 ) {
-                    Slider(
+                    AppSlider(
                         value = settings.temperature,
                         onValueChange = { v -> set { it.copy(temperature = v) } },
                         valueRange = 0f..1.5f,
@@ -178,7 +181,7 @@ fun SettingsScreen(container: AppContainer) {
                     )
                 }
                 SliderRow("top_p", "%.2f".format(settings.topP), "核采样阈值") {
-                    Slider(
+                    AppSlider(
                         value = settings.topP,
                         onValueChange = { v -> set { it.copy(topP = v) } },
                         valueRange = 0.1f..1f,
@@ -190,7 +193,7 @@ fun SettingsScreen(container: AppContainer) {
                     )
                 }
                 SliderRow("top_k", "${settings.topK}", "每步候选词数量") {
-                    Slider(
+                    AppSlider(
                         value = settings.topK.toFloat(),
                         onValueChange = { v -> set { it.copy(topK = v.toInt()) } },
                         valueRange = 1f..100f,
@@ -202,7 +205,7 @@ fun SettingsScreen(container: AppContainer) {
                     )
                 }
                 SliderRow("重复惩罚", "%.2f".format(settings.repeatPenalty), "高于 1 可抑制复读") {
-                    Slider(
+                    AppSlider(
                         value = settings.repeatPenalty,
                         onValueChange = { v -> set { it.copy(repeatPenalty = v) } },
                         valueRange = 1f..1.5f,
@@ -407,18 +410,17 @@ fun SettingsScreen(container: AppContainer) {
 
                 if (settings.searchProvider != "duckduckgo") {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = settings.searchKey,
-                        onValueChange = { text ->
-                            container.settings.update { it.copy(searchKey = text) }
-                        },
+                    val searchKeyState = rememberTextFieldState(settings.searchKey)
+                    LaunchedEffect(searchKeyState.text) {
+                        container.settings.update { it.copy(searchKey = searchKeyState.text.toString()) }
+                    }
+                    OutlinedSecureTextField(
+                        state = searchKeyState,
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
                         label = { Text("API Key", style = MaterialTheme.typography.labelMedium) },
                         placeholder = {
                             Text("粘贴服务商给的 Key", style = MaterialTheme.typography.labelMedium)
                         },
-                        visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(12.dp),
                         textStyle = MaterialTheme.typography.bodyMedium,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -567,7 +569,7 @@ fun SettingsScreen(container: AppContainer) {
                             devTaps += 1
                             if (devTaps >= 8) {
                                 devTaps = 0
-                                devPwd = ""
+                                devPwdState.clearText()
                                 devErr = false
                                 devDialog = true
                             }
@@ -618,12 +620,10 @@ fun SettingsScreen(container: AppContainer) {
                         color = Palette.TextFaint
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = devPwd,
-                        onValueChange = { devPwd = it; devErr = false },
-                        singleLine = true,
+                    LaunchedEffect(devPwdState.text) { devErr = false }
+                    OutlinedSecureTextField(
+                        state = devPwdState,
                         isError = devErr,
-                        visualTransformation = PasswordVisualTransformation(),
                         label = { Text("密码") },
                         modifier = Modifier.fillMaxWidth()
                     )

@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(PREBUILT ${CMAKE_CURRENT_SOURCE_DIR}/prebuilt/${ANDROID_ABI})
 
-# llama.cpp b12921, built as static archives for ${ANDROID_ABI} (all four ABIs).
+# llama.cpp b13880, built as static archives for ${ANDROID_ABI} (all four ABIs).
 foreach(lib llama ggml ggml-cpu ggml-base)
     add_library(${lib} STATIC IMPORTED)
     set_target_properties(${lib} PROPERTIES

@@ -19,11 +19,22 @@ val localProps = Properties().apply {
 // 版本号统一由 app/version.json 控制（应用内更新检查读的也是这份文件）。
 val appVersionInfo = groovy.json.JsonSlurper().parse(file("version.json")) as Map<*, *>
 
+// 默认四个 ABI；只装了 arm64 的 prebuilt 库时，用环境变量 ASTR_ABIS=arm64-v8a 只编一个。
+// 放在脚本顶层而不是 ndk {} 块里：Android Studio 的 WrongGradleMethod 检查会把
+// DSL lambda 里的尾随 lambda 调用（map/filter）误报成「Suspicious receiver type」。
+val astrAbis: List<String> = (System.getenv("ASTR_ABIS")
+    ?: "arm64-v8a,armeabi-v7a,x86,x86_64")
+    .split(',', ' ')
+    .map { it.trim() }
+    .filter { it.isNotEmpty() }
+
 android {
     namespace = "com.astrlocal.ai"
-    // androidx.core 1.19 / compose-bom 2025.10 要求编译目标 >= 37；
+    // compose-bom 2026.12（ui/foundation 1.13.1）要求 compileSdk ≥ 37.1，用 37.2（Android 17 的 minor 版本）；
     // targetSdk 跟到 37（Android 17）——edge-to-edge、预测性返回等新行为已在代码里适配。
     compileSdk = 37
+    compileSdkMinor = 2
+    buildToolsVersion = "38.0.0-rc2"
     ndkVersion = providers.gradleProperty("astr.ndkVersion").get()
 
     signingConfigs {
@@ -45,10 +56,7 @@ android {
         versionName = appVersionInfo["version"] as String
 
         ndk {
-            // 默认四个 ABI；只装了 arm64 的 prebuilt 库时，用环境变量 ASTR_ABIS=arm64-v8a 只编一个。
-            abiFilters += (System.getenv("ASTR_ABIS")
-                ?: "arm64-v8a,armeabi-v7a,x86,x86_64")
-                .split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+            abiFilters += astrAbis
         }
 
         externalNativeBuild {
@@ -142,19 +150,16 @@ chaquopy {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // 没有直接用 androidx.lifecycle 的 API（compose 自己会带 lifecycle-runtime*）；
+    // 也没写 @Preview，ui-tooling / ui-tooling-preview 不需要——这几条是纯传递依赖，省掉。
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)

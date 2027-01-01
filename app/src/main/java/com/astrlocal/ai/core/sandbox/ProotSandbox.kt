@@ -22,15 +22,15 @@ import java.util.zip.GZIPInputStream
  * execve/stat/open 翻译成"rootfs 里的路径 + 自己加载 ELF"，所以 noexec 挡不住它。
  *
  * 四个 so 的来历（Termux 官方仓库对应架构的包，已按 jniLibs 只能打包 lib*.so 的规则改名）：
- *  - libproot.so        ← proot 5.1.107.105，DT_NEEDED 里的 libtalloc.so.2 已改写成
- *                         libtalloc.so（等长替换成 \0\0，.dynstr 偏移不变）
- *  - libtalloc.so       ← libtalloc 的 libtalloc.so.2*（arm64 一份是 2.5.0，其余三架构 2.6.0）
+ *  - libproot.so        ← proot 5.1.107.107，DT_NEEDED 里的 libtalloc.so.2 已改写成
+ *                         libtalloc.so（把 ".2" 两字节清零，.dynstr 偏移不变）
+ *  - libtalloc.so       ← libtalloc 2.6.0 的 libtalloc.so.2.6.0
  *  - libandroid-shmem.so← libandroid-shmem 0.7
  *  - libproot_loader.so ← proot 的 libexec/proot/loader，靠 PROOT_LOADER 指过去
  *                         （proot 二进制里硬编码的是 /data/data/com.termux/...）
  *
  * 四套架构（arm64-v8a / armeabi-v7a / x86_64 / x86）各一份；rootfs 也是按 ABI 分目录
- * 放的 Alpine 3.20.0 minirootfs（assets/proot/<abi>/alpine-minirootfs.tar.gz）。
+ * 放的 Alpine 3.25.1 minirootfs（assets/proot/<abi>/alpine-minirootfs.tar.gz）。
  */
 class ProotSandbox(context: Context) {
 
@@ -48,7 +48,7 @@ class ProotSandbox(context: Context) {
     private val abiTag: String = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
 
     /** assets 里的 rootfs 版本；sealed 过就不再重复解包。 */
-    private val assetVersion = "alpine-3.20.0-$abiTag"
+    private val assetVersion = "alpine-3.25.1-$abiTag"
 
     /** 本 ABI 的 rootfs 资产路径；aapt2 可能把 .gz 解掉，rootfsAsset() 会两种名字都试。 */
     private val rootfsAssetPath = "proot/$abiTag/alpine-minirootfs.tar.gz"

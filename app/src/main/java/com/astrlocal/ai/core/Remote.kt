@@ -665,7 +665,7 @@ class RemoteClient(private val http: OkHttpClient = DEFAULT) {
             if (last && imageDataUrl != null) {
                 val parts = JSONArray()
                     .put(JSONObject().put("type", "text").put("text", content))
-                parseDataUrl(imageDataUrl)?.let { (mime, b64) ->
+                parseDataUrl(imageDataUrl)?.let { [mime, b64] ->
                     parts.put(
                         JSONObject().put("type", "image").put(
                             "source",

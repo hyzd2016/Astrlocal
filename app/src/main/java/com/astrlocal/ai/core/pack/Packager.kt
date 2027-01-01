@@ -378,7 +378,7 @@ class Packager(private val context: Context) {
         var done = 0L
         val tmp = File(context.cacheDir, "dep.deb")
 
-        for ((_, filename, size) in toInstall) {
+        for ((name, filename, size) in toInstall) {
             if (tmp.exists()) tmp.delete()
             val url = "$base/$filename"
             download(url, tmp) { pct, d2, _ ->

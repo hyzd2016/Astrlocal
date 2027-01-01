@@ -244,7 +244,7 @@ class SnowLumaPlatform(
             .ifBlank { "QQ $uid" }
         val convName = if (isGroup) {
             val cached = groupNames[gid]
-            if (cached != null) cached else "群 $gid"
+            cached ?: "群 $gid"
         } else userName
 
         val msg = BotMessage(
@@ -365,7 +365,7 @@ class SnowLumaPlatform(
             return false
         }
         return try {
-            val resp = withTimeoutOrNull(timeoutMs) { reply.await() } ?: return false
+            val resp = withTimeoutOrNull(timeoutMs.milliseconds) { reply.await() } ?: return false
             val status = resp.optString("status")
             val retcode = resp.optInt("retcode", 0)
             status == "ok" || status == "async" || retcode == 0
@@ -386,7 +386,7 @@ class SnowLumaPlatform(
     }
 
     private suspend fun sendSegments(conversationId: String, message: JSONArray): Boolean {
-        val (type, id) = target(conversationId)
+        val [type, id] = target(conversationId)
         if (id.isBlank()) return false
         val params = JSONObject()
             .put("message_type", type)

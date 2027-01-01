@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AccountState
 import com.astrlocal.ai.core.AppContainer
@@ -66,7 +68,8 @@ fun AccountScreen(container: AppContainer) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     var email by remember(account.email) { mutableStateOf(account.email) }
-    var password by remember { mutableStateOf("") }
+    val passwordState = rememberTextFieldState()
+    val password = passwordState.text.toString()
     var msg by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
@@ -132,12 +135,9 @@ fun AccountScreen(container: AppContainer) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        singleLine = true,
+                    OutlinedSecureTextField(
+                        state = passwordState,
                         label = { Text("密码（至少 6 位）") },
-                        visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -155,7 +155,7 @@ fun AccountScreen(container: AppContainer) {
                                 container.account.register(email, password).fold(
                                     onSuccess = {
                                         msg = it.ifBlank { "注册成功" }
-                                        password = ""
+                                        passwordState.clearText()
                                         Toast.makeText(ctx, "AstrLocal账号 注册成功", Toast.LENGTH_SHORT).show()
                                     },
                                     onFailure = { msg = "注册失败：${it.message ?: "网络错误"}" }
@@ -175,7 +175,7 @@ fun AccountScreen(container: AppContainer) {
                                 container.account.login(email, password).fold(
                                     onSuccess = {
                                         msg = it.ifBlank { "登录成功" }
-                                        password = ""
+                                        passwordState.clearText()
                                         Toast.makeText(ctx, "AstrLocal账号 登录成功", Toast.LENGTH_SHORT).show()
                                     },
                                     onFailure = { msg = "登录失败：${it.message ?: "网络错误"}" }

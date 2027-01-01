@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
@@ -45,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -65,8 +67,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -930,31 +930,51 @@ private fun HubField(
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         Spacer(Modifier.height(4.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                if (placeholder.isNotEmpty()) {
-                    Text(placeholder, style = MaterialTheme.typography.bodySmall, color = Palette.TextFaint)
-                }
-            },
-            textStyle = MaterialTheme.typography.bodyMedium,
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            visualTransformation =
-                if (password) PasswordVisualTransformation() else VisualTransformation.None,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Palette.Surface,
-                unfocusedContainerColor = Palette.Surface.copy(alpha = 0.7f),
-                focusedBorderColor = Palette.Violet.copy(alpha = 0.6f),
-                unfocusedBorderColor = Palette.Stroke,
-                cursorColor = Palette.VioletSoft,
-                focusedTextColor = Palette.Text,
-                unfocusedTextColor = Palette.Text
-            )
+        val fieldColors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Palette.Surface,
+            unfocusedContainerColor = Palette.Surface.copy(alpha = 0.7f),
+            focusedBorderColor = Palette.Violet.copy(alpha = 0.6f),
+            unfocusedBorderColor = Palette.Stroke,
+            cursorColor = Palette.VioletSoft,
+            focusedTextColor = Palette.Text,
+            unfocusedTextColor = Palette.Text
         )
+        if (password) {
+            // 密码输入用 OutlinedSecureTextField（value 版 OutlinedTextField + PasswordVisualTransformation 已被弃用）
+            val state = rememberTextFieldState(value)
+            LaunchedEffect(state.text) {
+                if (state.text.toString() != value) onValueChange(state.text.toString())
+            }
+            OutlinedSecureTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    if (placeholder.isNotEmpty()) {
+                        Text(placeholder, style = MaterialTheme.typography.bodySmall, color = Palette.TextFaint)
+                    }
+                },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                colors = fieldColors
+            )
+        } else {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    if (placeholder.isNotEmpty()) {
+                        Text(placeholder, style = MaterialTheme.typography.bodySmall, color = Palette.TextFaint)
+                    }
+                },
+                textStyle = MaterialTheme.typography.bodyMedium,
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                colors = fieldColors
+            )
+        }
         if (hint != null) {
             Spacer(Modifier.height(3.dp))
             Text(hint, style = MaterialTheme.typography.labelSmall, color = Palette.TextFaint)
@@ -996,7 +1016,7 @@ private fun CloudModelDialog(
 
         Text("API 协议", style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
         Spacer(Modifier.height(4.dp))
-        RemoteEndpoint.API_OPTIONS.forEach { (value, label) ->
+        RemoteEndpoint.API_OPTIONS.forEach { [value, label] ->
             val selected = api == value
             Row(
                 Modifier
