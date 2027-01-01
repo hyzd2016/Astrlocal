@@ -41,7 +41,7 @@ AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 | 工作区 | 接口     | HTTP 服务开关、端口、局域网/公网/本机地址、API Key 增删复制、**配对码（6 位/10 分钟/一次性）**、Cloudflare Tunnel、curl 示例                                 |
 | 工作区 | 控制台   | 引擎阶段、上下文/词表/模型描述、生成速度、实时日志                                                                                                           |
 | 工作区 | 设置     | 上下文/线程/输出上限、采样参数、系统提示词、本机接口摘要、机器人端口、恢复默认、关于                                                                         |
-| 机器人 | 消息平台 | 机器人总开关（前台常驻服务）、15 种平台接入、实时消息流、回调地址                                                                                            |
+| 机器人 | 消息平台 | 机器人总开关（前台常驻服务）、16 种平台接入、实时消息流、回调地址                                                                                            |
 | 机器人 | 插件     | 11 个内置能力开关（指令、知识库锚定、时间/重复等短语触发）                                                                                                   |
 | 机器人 | 人格     | 多套人格（system prompt），可设默认、可按平台绑定                                                                                                            |
 | 机器人 | 知识库   | 导入 txt/md，切块 + 中文 bigram + BM25 检索，回答时自动引用                                                                                                  |
@@ -55,6 +55,7 @@ AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 | Telegram                                                     | 收 + 发 | `token`（@BotFather）                                               |
 | Discord                                                      | 收 + 发 | `token`（Bot，需开 Message Content 权限）                           |
 | OneBot v11                                                   | 收 + 发 | `apiBase` + `token`（对接 Lagrange / LLOneBot 等实现）              |
+| QQ / SnowLuma                                                | 收 + 发 | `wsUrl` + `token`（SnowLuma 的 WS 服务端，OneBot v11 正向 WebSocket） |
 | 内置网页聊天                                                 | 收 + 发 | 无需配置，浏览器打开 `http://手机IP:8200/`                          |
 | 飞书 / Slack / 钉钉 / 企业微信 / LINE / Mattermost / Webhook | 收 + 发 | 事件订阅地址填 `http://IP:8200/<route>`                             |
 | KOOK / Satori / Misskey                                      | 收 + 发 | WebSocket 实现                                                      |

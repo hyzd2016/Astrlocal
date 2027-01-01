@@ -67,12 +67,13 @@ enum class PlatformKind(
         "SnowLuma · OneBot v11 正向 WebSocket",
         listOf(
             PField("wsUrl", "WebSocket 地址", "ws://192.168.1.10:3001"),
-            PField("token", "Access Token（可空）", "", secret = true),
-            PField("autoApprove", "自动同意好友 / 入群请求（填 true 启用）", "false")
+            PField("token", "Access Token（与 SnowLuma 的 accessToken 一致，没设就留空）", "", secret = true),
+            PField("autoApprove", "自动同意好友 / 入群请求（true 启用）", "true / false")
         ),
-        "SnowLuma（github.com/TomyJan/SnowLuma）是 QQ 的 OneBot v11 运行时。在它的 WebUI 里新建「正向 WebSocket（ws 服务器）」，" +
-            "记下端口和 token，把 ws://<主机>:<端口> 填到这里即可。和「QQ / OneBot v11」不同，这条连接由本 App 主动连上去收事件、发消息，" +
-            "不需要公网回调地址；支持私聊、群聊、图片/表情包，autoApprove 填 true 会自动同意好友与入群请求。"
+        "SnowLuma（github.com/TomyJan/SnowLuma）是 QQ 的 OneBot v11 运行时。在它的 WebUI →「网络 → WS 服务端」新建一个「WebSocket 服务」" +
+            "（角色选 Universal），把「主机」填成 0.0.0.0 手机才连得进来（只在本机连就保持 127.0.0.1），记下端口和 accessToken，" +
+            "把 ws://<主机>:<端口> 和 token 填到这里即可。这条连接由本 App 主动连上去收事件、发消息，不需要公网回调地址；" +
+            "支持私聊、群聊、图片/表情包，autoApprove 填 true 会自动同意好友与入群请求。"
     ),
     WEBCHAT(
         "内置网页聊天",

@@ -59,7 +59,8 @@ class SnowLumaPlatform(
 
     private val wsRaw: String get() = config.value("wsUrl")
     private val token: String get() = config.value("token")
-    private val autoApprove: Boolean get() = config.value("autoApprove").equals("true", ignoreCase = true)
+    private val autoApprove: Boolean
+        get() = config.value("autoApprove").lowercase() in setOf("true", "1", "yes", "on")
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<JSONObject>>()
     private val echoSeq = AtomicLong(0)
@@ -123,6 +124,7 @@ class SnowLumaPlatform(
         val startedAt = System.currentTimeMillis()
         sessionOpened = false
         sessionAlive = false
+        selfId = 0L
         val url = wsUrl()
         val closed = CompletableDeferred<Unit>()
         lastFrameAt = System.currentTimeMillis()
@@ -158,7 +160,12 @@ class SnowLumaPlatform(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (running && gen == generation) {
-                    _state.value = PlatformState(Phase.ERROR, "连接断开：${t.message?.take(100) ?: "未知原因"}")
+                    val why = if (response?.code == 401 || response?.code == 403) {
+                        "Access Token 不正确（HTTP ${response?.code}）"
+                    } else {
+                        t.message?.take(100) ?: "未知原因"
+                    }
+                    _state.value = PlatformState(Phase.ERROR, "连接断开：$why")
                 }
                 closed.complete(Unit)
             }
@@ -188,10 +195,20 @@ class SnowLumaPlatform(
         // 动作响应：带 echo
         if (echo.isNotBlank()) {
             if (echo.startsWith("login-")) {
+                val ok = root.optString("status") == "ok" || root.optInt("retcode", -1) == 0
                 val data = root.optJSONObject("data")
                 val id = data?.optLong("user_id", 0L) ?: 0L
-                if (id > 0) selfId = id
-                _state.value = PlatformState(Phase.ONLINE, "已连接")
+                if (!ok || id <= 0) {
+                    val why = root.optString("wording").ifBlank { root.optString("message") }
+                        .ifBlank { "未取得登录账号（status=${root.optString("status")}, retcode=${root.optInt("retcode", -1)}）" }
+                    _state.value = PlatformState(Phase.ERROR, "登录失败：$why")
+                    // 交给重连循环：关掉这条连接，下一轮再试
+                    webSocket.close(1000, "login failed")
+                    return
+                }
+                selfId = id
+                val nick = data?.optString("nickname").orEmpty()
+                _state.value = PlatformState(Phase.ONLINE, "已连接 · " + nick.ifBlank { id.toString() })
                 return
             }
             pending.remove(echo)?.complete(root)
@@ -207,8 +224,15 @@ class SnowLumaPlatform(
             "meta_event" -> {
                 val meta = root.optString("meta_event_type")
                 if (meta == "lifecycle" || meta == "heartbeat") {
-                    if (_state.value.phase != Phase.ONLINE) {
-                        _state.value = PlatformState(Phase.ONLINE, "已连接")
+                    val st = root.optJSONObject("status")
+                    val online = st?.optBoolean("online", true) ?: true
+                    val good = st?.optBoolean("good", true) ?: true
+                    if (online && good) {
+                        if (_state.value.phase != Phase.ONLINE) {
+                            _state.value = PlatformState(Phase.ONLINE, "已连接")
+                        }
+                    } else {
+                        _state.value = PlatformState(Phase.ERROR, if (!online) "账号已离线" else "收发链路异常")
                     }
                 }
             }
@@ -440,6 +464,7 @@ class SnowLumaPlatform(
     override fun stop() {
         running = false
         generation++
+        selfId = 0L
         job?.cancel()
         job = null
         pending.values.forEach { runCatching { it.cancel() } }
