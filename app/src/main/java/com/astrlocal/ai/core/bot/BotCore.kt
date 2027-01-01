@@ -137,7 +137,7 @@ class BotCore(
         // shared ingress for OneBot events, callback platforms and the built-in web chat
         val needHttp = enabled.any {
             it.kind == PlatformKind.ONEBOT || it.kind == PlatformKind.WEBHOOK ||
-                it.kind.inbound || it.kind.route.isNotBlank()
+                it.kind == PlatformKind.WEBCHAT || it.kind.inbound || it.kind.route.isNotBlank()
         }
         if (needHttp) {
             val server = BotHttpServer(settings.value.botPort, this)
@@ -149,6 +149,7 @@ class BotCore(
                 val extra = buildList {
                     if (enabled.any { it.kind == PlatformKind.ONEBOT }) add("/onebot")
                     if (enabled.any { it.kind == PlatformKind.WEBHOOK }) add("/hook")
+                    if (enabled.any { it.kind == PlatformKind.WEBCHAT }) add("/webchat")
                 }
                 log("info", "监听 0.0.0.0:${settings.value.botPort} · ${(routes + extra + "/health").joinToString(" ")}")
             } else {

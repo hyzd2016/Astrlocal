@@ -99,7 +99,9 @@ enum class PlatformKind(
             PField("verificationToken", "Verification Token（可空）", "", secret = true)
         ),
         "飞书开放平台建自建应用 → 开启「接收消息」事件 → 请求地址填 " +
-            "http://<公网地址>/lark（可用内置 Cloudflare 隧道），填好 AppID / AppSecret 即可。"
+            "http://<公网地址>/lark（可用内置 Cloudflare 隧道），填好 AppID / AppSecret 即可。",
+        route = "lark",
+        inbound = true
     ),
     SLACK(
         "Slack",
@@ -109,7 +111,9 @@ enum class PlatformKind(
             PField("signingSecret", "Signing Secret（可空）", "", secret = true)
         ),
         "Slack App → OAuth & Permissions 拿 Bot Token（需要 chat:write、channels:history 权限）→ " +
-            "Event Subscriptions 的 Request URL 填 http://<公网地址>/slack，订阅 message.channels。"
+            "Event Subscriptions 的 Request URL 填 http://<公网地址>/slack，订阅 message.channels。",
+        route = "slack",
+        inbound = true
     ),
     DINGTALK(
         "钉钉",
@@ -119,7 +123,9 @@ enum class PlatformKind(
             PField("secret", "加签密钥（可空）", "", secret = true)
         ),
         "钉钉群 → 智能群助手 → 添加自定义机器人，复制 Webhook；要在群里对话就同时配好回调 " +
-            "http://<公网地址>/dingtalk。"
+            "http://<公网地址>/dingtalk。",
+        route = "dingtalk",
+        inbound = true
     ),
     WECOM(
         "企业微信",
@@ -135,7 +141,9 @@ enum class PlatformKind(
             PField("channelSecret", "Channel Secret（可空）", "", secret = true)
         ),
         "LINE Developers → Messaging API channel → 复制 Channel access token → " +
-            "Webhook URL 填 http://<公网地址>/line 并启用 Use webhook。"
+            "Webhook URL 填 http://<公网地址>/line 并启用 Use webhook。",
+        route = "line",
+        inbound = true
     ),
     MATTERMOST(
         "Mattermost",
@@ -145,7 +153,9 @@ enum class PlatformKind(
             PField("token", "Bot Access Token", "", secret = true),
             PField("channelId", "默认频道 ID（可空）", "")
         ),
-        "Mattermost → 集成 → 机器人账户建 token；Outgoing Webhook 回调地址填 http://<公网地址>/mattermost。"
+        "Mattermost → 集成 → 机器人账户建 token；Outgoing Webhook 回调地址填 http://<公网地址>/mattermost。",
+        route = "mattermost",
+        inbound = true
     ),
     SATORI(
         "Satori",
