@@ -77,13 +77,6 @@ class WebChatPlatform(override val config: PlatformConfig) : BotPlatform {
         return conv.drain()
     }
 
-    /** 打个活点，让会话别被 [prune] 当僵尸收走。 */
-    fun touch(conversationId: String) {
-        val id = conversationId.trim()
-        if (id.isEmpty()) return
-        val conv = conversations[id] ?: return
-        conv.lastSeen = System.currentTimeMillis()
-    }
 
     private fun conversation(id: String): Conversation =
         conversations.getOrPut(id) { Conversation(id) }

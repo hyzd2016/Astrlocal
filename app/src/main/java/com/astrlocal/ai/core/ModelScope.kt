@@ -73,7 +73,6 @@ object ModelScope {
     fun downloadUrl(repo: String, filePath: String): String =
         "$WEB/models/$repo/resolve/master/$filePath"
 
-    fun repoPage(repo: String): String = "$WEB/models/$repo"
 
     /**
      * ModelScope keeps the full quant matrix in one repo. Pick the quant we actually want,

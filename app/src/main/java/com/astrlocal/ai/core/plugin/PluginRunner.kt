@@ -190,7 +190,7 @@ class PluginRunner(private val container: AppContainer) {
     /* 官方（中国气象局 / 中央气象台） ---------------------------------------- */
 
     /** 省级代码：nmc.cn 的 /rest/province 一览，硬编码省事，不必每次多打一次请求。 */
-    private val NMC_PROVINCES = mapOf(
+    private val nmcProvinces = mapOf(
         "北京" to "ABJ", "天津" to "ATJ", "河北" to "AHE", "山西" to "ASX", "内蒙古" to "ANM",
         "辽宁" to "ALN", "吉林" to "AJL", "黑龙江" to "AHL", "上海" to "ASH", "江苏" to "AJS",
         "浙江" to "AZJ", "安徽" to "AAH", "福建" to "AFJ", "江西" to "AJX", "山东" to "ASD",
@@ -203,8 +203,8 @@ class PluginRunner(private val container: AppContainer) {
     private fun nmcProvinceCode(province: String): String? {
         val p = bare(province)
         if (p.isBlank()) return null
-        NMC_PROVINCES[p]?.let { return it }
-        return NMC_PROVINCES.entries.firstOrNull { p.startsWith(it.key) || it.key.startsWith(p) }?.value
+        nmcProvinces[p]?.let { return it }
+        return nmcProvinces.entries.firstOrNull { p.startsWith(it.key) || it.key.startsWith(p) }?.value
     }
 
     /**

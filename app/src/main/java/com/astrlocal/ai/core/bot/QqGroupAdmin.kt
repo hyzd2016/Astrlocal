@@ -88,8 +88,6 @@ object QqGroupAdmin {
     suspend fun groupInfo(http: OkHttpClient, base: String, token: String, appId: String, group: String) =
         run(http, base, token, appId, "GET", "/v2/groups/${enc(group)}/info")
 
-    suspend fun botState(http: OkHttpClient, base: String, token: String, appId: String, group: String) =
-        run(http, base, token, appId, "GET", "/v2/groups/${enc(group)}/bot_state")
 
     /** 成员列表：返回原始 JSON，UI 自行解析 members/next_cursor。 */
     suspend fun members(http: OkHttpClient, base: String, token: String, appId: String, group: String, cursor: String = "") =
@@ -140,9 +138,6 @@ object QqGroupAdmin {
         )
     }
 
-    /** 撤回机器人自己发的群消息。 */
-    suspend fun recall(http: OkHttpClient, base: String, token: String, appId: String, group: String, messageId: String) =
-        run(http, base, token, appId, "DELETE", "/v2/groups/${enc(group)}/messages/${enc(messageId)}")
 
     /** 黑名单：add=true 拉黑，false 解除。 */
     suspend fun blacklist(

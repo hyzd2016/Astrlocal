@@ -13,7 +13,6 @@ internal object Llama {
     external fun nativeInfo(handle: Long): String
     external fun nativeLoadProgress(): Float
     external fun nativeVersion(): String
-    external fun nativeGgmlCpuCount(): Int
 
     external fun nativeGenerate(
         handle: Long,

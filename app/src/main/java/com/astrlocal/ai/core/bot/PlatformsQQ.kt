@@ -603,7 +603,7 @@ class QQOfficialPlatform(
                         .post(uploadBody.toString().toRequestBody(JSON_MEDIA))
                         .build()
                     http.newCall(req).execute().use { resp ->
-                        val raw = resp.body.string().orEmpty()
+                        val raw = resp.body.string()
                         if (!resp.isSuccessful) {
                             trace("图片上传失败 HTTP ${resp.code}（$host）: ${raw.take(160)}")
                             null
@@ -674,7 +674,7 @@ class QQOfficialPlatform(
                             trace("图片发送成功 $kind/${id.take(8)}…")
                             return@withContext true
                         }
-                        val raw = resp.body.string().orEmpty()
+                        val raw = resp.body.string()
                         val code = runCatching { JSONObject(raw).optInt("code", 0) }.getOrDefault(0)
                         trace("图片发送失败 HTTP ${resp.code} code=$code $kind/${id.take(8)}…")
                         when {
@@ -748,11 +748,6 @@ class QQOfficialPlatform(
             QqGroupAdmin.unmute(http, a.second, a.first, a.third, group, openId).also { logResult("解除禁言", it) }
         }
 
-    suspend fun recallMessage(group: String, messageId: String): QqGroupAdmin.AdminResult =
-        withContext(Dispatchers.IO) {
-            val a = adminAuth() ?: return@withContext QqGroupAdmin.AdminResult(false, "还没连接成功，先点「测试连接」")
-            QqGroupAdmin.recall(http, a.second, a.first, a.third, group, messageId).also { logResult("撤回", it) }
-        }
 
     suspend fun setBlacklist(group: String, openId: String, add: Boolean): QqGroupAdmin.AdminResult =
         withContext(Dispatchers.IO) {
@@ -767,23 +762,6 @@ class QQOfficialPlatform(
         trace("$action → ${if (r.ok) "成功" else r.message.take(60)}")
     }
 
-    /**
-     * 供界面上的「测试连接」按钮调用：校验 AppID/Secret 能不能换到 token，以及网关能不能取到。
-     * 不依赖平台是否已启动。
-     */
-    suspend fun verify(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        try {
-            val token = ensureToken()
-            val gateway = fetchGateway(token)
-            val host = gateway.substringAfter("://").substringBefore("/")
-            _state.value = _state.value.copy(detail = "鉴权通过 · 网关 $host")
-            true to "鉴权通过，网关：$gateway"
-        } catch (t: Throwable) {
-            val msg = t.message ?: t.toString()
-            _state.value = _state.value.copy(detail = msg)
-            false to msg
-        }
-    }
 
     /** "qq:c2c:{openid}" → users, "qq:group:{gid}" → groups。 */
     private fun parseTarget(conversationId: String): Pair<String, String>? = when {

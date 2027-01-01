@@ -819,56 +819,6 @@ private fun ModelRow(
 
 /* ------------------------------------------------------------ 云端 / 局域网 */
 
-@Composable
-private fun RemoteRow(
-    ep: RemoteEndpoint,
-    online: Boolean?,
-    active: Boolean,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() }
-            .padding(vertical = 5.dp, horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Dot(if (online == true) Palette.Green else Palette.TextFaint)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                ep.label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                ep.baseUrl,
-                style = MaterialTheme.typography.labelSmall,
-                color = Palette.TextFaint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        if (active) {
-            Pill("使用中", Palette.Green, filled = true)
-            Spacer(Modifier.width(6.dp))
-        }
-        Pill(if (ep.isLan) "局域网" else "云端", if (ep.isLan) Palette.VioletSoft else Palette.Teal)
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Rounded.Close,
-                contentDescription = "移除",
-                tint = Palette.TextFaint,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
 
 /** 对话框外壳：圆角深色卡片 + 关闭按钮，内部可滚动。 */
 @Composable

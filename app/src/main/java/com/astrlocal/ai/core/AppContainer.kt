@@ -164,9 +164,6 @@ class AppContainer(context: Context) {
         settings.update { it.copy(serverEnabled = false) }
     }
 
-    fun restartApi() {
-        if (settings.value.serverEnabled) startApi()
-    }
 
     // ------------------------------------------------------------------ model loading
 
@@ -214,17 +211,6 @@ class AppContainer(context: Context) {
         ok
     }
 
-    fun suggestSettings(sizeMb: Int) {
-        val ctx = device.suggestedCtx(sizeMb)
-        settings.update {
-            it.copy(
-                ctxSize = ctx,
-                threads = device.threads,
-                batch = if (device.cores >= 8) 256 else 128,
-                maxTokens = minOf(it.maxTokens, ctx / 2)
-            )
-        }
-    }
 
     // ------------------------------------------------------------------ 云端 / 局域网模型
 
@@ -235,7 +221,6 @@ class AppContainer(context: Context) {
             ?.removePrefix("remote:")
             ?.let { remotes.find(it) }
 
-    val usingRemote: Boolean get() = activeRemote != null
 
     /** 当前选中的是否是 GBox 外部应用（activeModelId 形如 "gbox:<appId>"）。 */
     val activeGbox: String?

@@ -6,11 +6,11 @@ import android.os.Build
 import android.os.StatFs
 import java.io.File
 
-enum class Fit(val label: String, val short: String) {
-    RECOMMENDED("推荐", "流畅"),
-    GOOD("可运行", "可用"),
-    HEAVY("吃力", "偏慢"),
-    UNSUPPORTED("不支持", "超限");
+enum class Fit(val label: String) {
+    RECOMMENDED("推荐"),
+    GOOD("可运行"),
+    HEAVY("吃力"),
+    UNSUPPORTED("不支持");
 
     val rank: Int get() = when (this) {
         RECOMMENDED -> 0
@@ -57,24 +57,7 @@ data class DeviceProfile(
         else -> Fit.UNSUPPORTED
     }
 
-    fun fitLabel(sizeMb: Int): String {
-        val f = fit(sizeMb)
-        val headroom = sizeMb.toDouble() / usableMb
-        return when (f) {
-            Fit.RECOMMENDED -> "${f.label} · 余量充足"
-            Fit.GOOD -> "${f.label} · 占用 ${(headroom * 100).toInt()}% 可用内存"
-            Fit.HEAVY -> "${f.label} · 占用 ${(headroom * 100).toInt()}%，可能卡顿"
-            Fit.UNSUPPORTED -> "${f.label} · 超出本机内存"
-        }
-    }
 
-    /** Suggested context size that still fits the KV cache comfortably. */
-    fun suggestedCtx(sizeMb: Int): Int = when (fit(sizeMb)) {
-        Fit.RECOMMENDED -> 4096
-        Fit.GOOD -> 2048
-        Fit.HEAVY -> 1024
-        Fit.UNSUPPORTED -> 512
-    }
 
     companion object {
         fun read(context: Context): DeviceProfile {

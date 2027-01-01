@@ -404,8 +404,3 @@ fun QqTraceDialog(container: AppContainer, cfg: PlatformConfig, onDismiss: () ->
     }
 }
 
-/** 让陌生人也能用的空态提示（保持与其它页面一致的外观）。 */
-@Composable
-internal fun QqNote(text: String, color: Color = Palette.TextFaint) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = color)
-}

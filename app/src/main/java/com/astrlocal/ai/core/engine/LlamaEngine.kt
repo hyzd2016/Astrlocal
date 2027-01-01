@@ -161,14 +161,6 @@ class LlamaEngine {
         }
     }
 
-    /** Blocks until the native context is really gone; used when switching models. */
-    suspend fun releaseNow() = gate.withLock {
-        if (handle != 0L) {
-            releaseLocked()
-            _state.value = EngineState()
-            log("模型已卸载")
-        }
-    }
 
     private fun releaseLocked() {
         val h = handle

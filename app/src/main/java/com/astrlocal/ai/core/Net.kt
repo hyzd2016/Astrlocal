@@ -55,10 +55,6 @@ object Net {
             ?.hostAddress
     }.getOrNull()
 
-    fun isWifiLike(iface: NetworkInterface): Boolean {
-        val n = iface.name.lowercase()
-        return n.startsWith("wlan") || n.startsWith("ap") || n.startsWith("eth")
-    }
 
     /** Public egress address, used only to show the user what the outside world sees. */
     suspend fun publicIpv4(): String? = withContext(Dispatchers.IO) {

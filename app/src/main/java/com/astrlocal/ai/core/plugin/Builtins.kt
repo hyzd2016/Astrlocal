@@ -53,19 +53,6 @@ enum class BuiltinKind(
     }
 }
 
-object Builtins {
-
-    fun enabled(kind: BuiltinKind, s: Settings): Boolean = when (kind) {
-        BuiltinKind.EFFORT -> true                    // 力度滑块永远可用，档位本身是设置
-        BuiltinKind.WHALE -> s.whaleEnabled
-        BuiltinKind.CONTEXT -> s.contextPackEnabled
-        BuiltinKind.BLENDER -> s.blenderEnabled
-    }
-
-    /** 当前模型会不会触发鲸鲸人格（给界面显示用）。 */
-    fun whaleActive(modelName: String, isRemote: Boolean, s: Settings): Boolean =
-        WhalePersona.applied(modelName, isRemote, s)
-}
 
 /**
  * 推理力度。1 = 极简，5 = 深挖。

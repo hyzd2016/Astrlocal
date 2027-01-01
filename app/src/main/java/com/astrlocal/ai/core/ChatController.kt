@@ -49,9 +49,6 @@ class ChatController(private val container: AppContainer) {
         _error.value = null
     }
 
-    fun clearNote() {
-        _note.value = ""
-    }
 
     fun send(text: String, imageDataUrl: String? = null) {
         val body = text.trim()
@@ -278,16 +275,6 @@ class ChatController(private val container: AppContainer) {
         _note.value = ""
     }
 
-    fun regenerate() {
-        val session = container.chat.active() ?: return
-        val msgs = session.messages
-        val lastUser = msgs.lastOrNull { it.isUser } ?: return
-        // drop the trailing assistant turn before re-sending
-        if (msgs.lastOrNull()?.isAssistant == true) {
-            container.chat.updateLast(session.id, "", "")
-        }
-        send(lastUser.content)
-    }
 
     /* ------------------------------------------------------------- 自定义插件 */
 

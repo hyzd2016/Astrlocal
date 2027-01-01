@@ -293,12 +293,3 @@ fun EffortDialog(container: AppContainer, onDismiss: () -> Unit) {
     )
 }
 
-/** 给别的地方复用的一行式提示（Blender 用法之类）。 */
-@Composable
-fun BlenderUsageHint() {
-    Text(
-        BlenderScript.usage(),
-        style = MaterialTheme.typography.labelMedium,
-        color = Palette.TextDim
-    )
-}

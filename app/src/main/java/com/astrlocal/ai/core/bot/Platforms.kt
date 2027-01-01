@@ -145,7 +145,6 @@ class TelegramPlatform(
                         if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code} $body")
                         val root = JSONObject(body)
                         if (!root.optBoolean("ok")) throw IllegalStateException(root.optString("description"))
-                        val me = root.optJSONObject("result")
                         _state.value = PlatformState(Phase.ONLINE, "长轮询中")
                         failures = 0
                         val arr = root.optJSONArray("result") ?: return@use
@@ -321,7 +320,7 @@ class TelegramPlatform(
                         .post(multipart(field, filename, withCaption)).build()
                 ).execute().use { r ->
                     r.isSuccessful && runCatching {
-                        JSONObject(r.body.string().orEmpty()).optBoolean("ok", false)
+                        JSONObject(r.body.string()).optBoolean("ok", false)
                     }.getOrDefault(false)
                 }
             }.getOrDefault(false)

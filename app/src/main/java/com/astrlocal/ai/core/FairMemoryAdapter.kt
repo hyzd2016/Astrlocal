@@ -31,7 +31,6 @@ object FairMemoryAdapter {
     private const val ACTION_KILL = "itgsa.intent.action.KILL"
     private const val TRANSACTION_EXCEPTION_REPLY = IBinder.FIRST_CALL_TRANSACTION
     private const val RESULT_OK = 0
-    private const val RESULT_FAILED = 1
 
     interface Listener {
         /** TRIM 时执行；返回给系统的说明。 */

@@ -34,5 +34,4 @@ class GboxStore(context: Context) {
         runCatching { sp.edit { putStringSet("enabled", next) } }
     }
 
-    fun isEnabled(id: String): Boolean = GboxBridge.normalizeId(id) in _enabled.value
 }

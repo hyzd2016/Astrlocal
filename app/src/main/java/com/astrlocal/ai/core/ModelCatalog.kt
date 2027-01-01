@@ -246,6 +246,4 @@ object ModelCatalog {
 
     fun byId(id: String): ModelEntry? = entries.firstOrNull { it.id == id }
 
-    /** Smallest first, so the list reads as "start here" on any device. */
-    val bySize: List<ModelEntry> get() = entries.sortedBy { it.approxMb }
 }

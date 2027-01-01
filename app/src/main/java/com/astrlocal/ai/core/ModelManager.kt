@@ -239,13 +239,4 @@ class ModelManager(context: Context) {
 
     fun freeStorageMb(): Int = (modelsDir.usableSpace / (1024 * 1024)).toInt()
 
-    fun writeManifest() {
-        runCatching {
-            val arr = org.json.JSONArray()
-            _installed.value.forEach {
-                arr.put(JSONObject().put("id", it.entryId).put("size", it.sizeMb))
-            }
-            File(modelsDir, "installed.json").writeText(arr.toString())
-        }
-    }
 }

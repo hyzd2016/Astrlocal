@@ -13,7 +13,6 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,8 +30,6 @@ object Automation {
     var ready: Boolean = false
         private set
 
-    /** 无障碍服务在系统设置里显示的入口名。 */
-    const val serviceLabel: String = "AstrLocal 手机操控"
 
     @Volatile
     private var svc: AstrAccessService? = null
@@ -76,24 +73,7 @@ object Automation {
 
     // ---------- 屏幕信息 ----------
 
-    fun currentPackage(): String {
-        val live = if (Looper.myLooper() == Looper.getMainLooper()) {
-            runCatching {
-                val s = svc ?: return@runCatching ""
-                val n = s.rootNode() ?: return@runCatching ""
-                try {
-                    n.packageName?.toString().orEmpty()
-                } finally {
-                    releaseNode(n)
-                }
-            }.getOrDefault("")
-        } else {
-            ""
-        }
-        return live.ifEmpty { lastPkg }
-    }
 
-    fun lastEventPackage(): String = lastPkg
 
     fun screenSize(): Pair<Int, Int> {
         val s = svc ?: return 0 to 0
@@ -109,16 +89,20 @@ object Automation {
      * 把当前屏幕的可见文字/按钮列成带序号的清单。
      * 每行形如：[3] 按钮 "登录"  (可点) / [5] 文本 "用户名" / [7] 输入框 ""  (可输入)
      */
-    fun dump(limit: Int = 90): String {
+    suspend fun dump(limit: Int = 90): String {
         val cap = limit.coerceIn(1, 300)
-        val res = onMainBlocking(2000) {
-            val snap = buildSnapshot(cap) ?: return@onMainBlocking null
-            try {
-                snap.pkg to snap.items
-            } finally {
-                snap.release()
+        val res = runCatching {
+            withTimeoutOrNull(2000.milliseconds) {
+                withContext(Dispatchers.Main) {
+                    val snap = buildSnapshot(cap) ?: return@withContext null
+                    try {
+                        snap.pkg to snap.items
+                    } finally {
+                        snap.release()
+                    }
+                }
             }
-        }
+        }.getOrNull()
         if (res == null) {
             return "当前应用：未知\n（读不到屏幕：无障碍服务可能没开，或在系统设置里打开「AstrLocal 手机操控」）"
         }
@@ -152,10 +136,6 @@ object Automation {
         clickTextNode(q)
     }.getOrDefault(false)
 
-    suspend fun longPress(index: Int): Boolean = runCatching {
-        val item = itemAt(index) ?: return@runCatching false
-        pressAt(item.x, item.y, 600L)
-    }.getOrDefault(false)
 
     // ---------- 输入 ----------
 
@@ -427,14 +407,6 @@ object Automation {
             }
         }
         return r ?: false
-    }
-
-    /** 非主线程调用时切到主线程执行并等结果；超时或异常返回 null。 */
-    private fun <T> onMainBlocking(timeoutMs: Long = 2000L, block: () -> T): T? {
-        if (Looper.myLooper() == Looper.getMainLooper()) return runCatching(block).getOrNull()
-        return runCatching {
-            runBlocking { withTimeoutOrNull(timeoutMs.milliseconds) { withContext(Dispatchers.Main) { block() } } }
-        }.getOrNull()
     }
 
     // ---------- 内部：数据结构 ----------

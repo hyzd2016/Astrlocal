@@ -48,7 +48,6 @@ class Packager(private val context: Context) {
         fun defaultJdkUrl(): String =
             "$TERMUX_BASE/pool/main/o/openjdk-17/openjdk-17_${TERMUX_JDK_VERSION}_${termuxArch()}.deb"
 
-        fun defaultGradleUrl(): String = DEFAULT_GRADLE_URL
     }
 
     val toolDir: File get() = File(context.filesDir, "toolchain")
@@ -513,6 +512,7 @@ class Packager(private val context: Context) {
         val hdr = ByteArray(512)
         var pendingLongName: String? = null
         var pendingLongLink: String? = null
+        var pendingLongSize: Long? = null
         val destCanonical = dest.canonicalPath
 
         fun parsePax(data: ByteArray): Map<String, String> {
@@ -563,13 +563,14 @@ class Packager(private val context: Context) {
                 if (type == 'x') {
                     pax["path"]?.let { pendingLongName = it }
                     pax["linkpath"]?.let { pendingLongLink = it }
-                    pax["size"]?.toLongOrNull()?.let { size = it }
+                    pax["size"]?.toLongOrNull()?.let { pendingLongSize = it }
                 }
                 continue
             }
 
             pendingLongName?.let { name = it; pendingLongName = null }
             pendingLongLink?.let { link = it; pendingLongLink = null }
+            pendingLongSize?.let { size = it; pendingLongSize = null }
 
             // 去掉 ./ 前缀
             var rel = name.removePrefix("./")

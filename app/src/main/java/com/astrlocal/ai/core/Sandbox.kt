@@ -22,26 +22,12 @@ import androidx.core.net.toUri
 object Sandbox {
 
     const val TERMUX = "com.termux"
-    const val TERMUX_API = "com.termux.api"
-    const val INSTALL_URL = "https://f-droid.org/packages/com.termux/"
-    const val TERMUX_RUN_PERMISSION = "com.termux.permission.RUN_COMMAND"
 
-    /** 别的「Linux 环境」App，装了就只做跳转，不假装能驱动它们。 */
-    private val otherLinuxApps = listOf(
-        "io.termux.userland" to "UserLAnd",
-        "com.termux.x11" to "Termux:X11",
-        "com.termux.styling" to "Termux:Styling"
-    )
 
     fun isInstalled(context: Context, pkg: String = TERMUX): Boolean =
         runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
-    /** Termux 是否给了「外部应用执行命令」的权限（用户在 Termux 里授权后才会 true）。 */
-    fun canRunCommands(context: Context): Boolean =
-        context.checkSelfPermission(TERMUX_RUN_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-    fun installedOthers(context: Context): List<String> =
-        otherLinuxApps.filter { isInstalled(context, it.first) }.map { it.second }
 
     /** 打开 Termux 的图形界面（就是它自己的终端窗口）。 */
     fun open(context: Context): Boolean {
@@ -54,15 +40,6 @@ object Sandbox {
         return runCatching { context.startActivity(launch) }.isSuccess
     }
 
-    fun openUrl(context: Context, url: String) {
-        try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        } catch (_: Throwable) {
-            // 系统里没有能处理该链接的 Activity 时静默忽略
-        }
-    }
 
     /**
      * 让 Termux 执行一条命令。

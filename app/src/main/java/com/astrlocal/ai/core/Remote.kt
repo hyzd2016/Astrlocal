@@ -36,11 +36,7 @@ data class RemoteEndpoint(
     /** 接口协议：[API_CHAT] OpenAI Chat Completions、[API_RESPONSES] OpenAI Responses、[API_ANTHROPIC] Anthropic Messages。 */
     val api: String = API_CHAT
 ) {
-    /** 协议显示名（完整）。 */
-    val apiLabel: String get() = apiLabelOf(api)
 
-    /** 协议显示名（短标签，列表用）。 */
-    val apiShort: String get() = apiShortOf(api)
 
     /** One list row title: name plus host; falls back to the host when the name is blank. */
     val display: String get() = if (name.isBlank()) hostLabel else "$name · $hostLabel"
@@ -89,11 +85,6 @@ data class RemoteEndpoint(
             else -> "OpenAI Chat Completions"
         }
 
-        fun apiShortOf(api: String): String = when (api) {
-            API_RESPONSES -> "Responses"
-            API_ANTHROPIC -> "Anthropic"
-            else -> "Chat"
-        }
 
         /** 云端默认上下文预算 32k（本地小模型那套 2k 上下文不该把云端历史裁掉）。 */
         const val DEFAULT_CTX = 32_768

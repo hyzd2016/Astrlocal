@@ -40,9 +40,6 @@ object Palette {
     val CardTop get() = if (dark) Color(0xFF141C2D) else Color(0xFFFFFFFF)
     val CardBottom get() = if (dark) Color(0xFF0D1320) else Color(0xFFF3F6FC)
 
-    // 细线与玻璃填充
-    val Hairline get() = if (dark) Color(0x12FFFFFF) else Color(0x0F0B1220)
-    val GlassFill get() = if (dark) Color(0x0DFFFFFF) else Color(0x0A2B3A55)
 
     // 强调色（随预设变化）
     val Violet get() = ThemeState.accent
@@ -71,11 +68,6 @@ val AccentGradientSoft: Brush
 val CardGradient: Brush
     get() = Brush.linearGradient(listOf(Palette.CardTop, Palette.CardBottom))
 
-/** 强调色的柔光，用来做按钮外发光、标题下的短横线 */
-val AccentGlow: Brush
-    get() = Brush.verticalGradient(
-        listOf(Palette.Violet.copy(alpha = 0.35f), Color.Transparent)
-    )
 
 private val AstrTypography = Typography(
     displaySmall = TextStyle(

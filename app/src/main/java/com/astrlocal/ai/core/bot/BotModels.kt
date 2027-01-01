@@ -376,10 +376,6 @@ class BotStore(context: Context) {
     fun defaultPersona(): Persona? =
         _personas.value.firstOrNull { it.isDefault } ?: _personas.value.firstOrNull()
 
-    fun setDefaultPersona(id: String) {
-        _personas.value = _personas.value.map { it.copy(isDefault = it.id == id) }
-        save()
-    }
 
     // ---------------------------------------------------------------- sub agents
 

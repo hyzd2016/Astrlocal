@@ -78,12 +78,4 @@ object FileJump {
         }
     }
 
-    /** 给界面上「路径」旁边显示用：太长就中间省略。 */
-    fun prettyPath(file: File, max: Int = 52): String {
-        val p = file.absolutePath
-        if (p.length <= max) return p
-        val head = p.take(max / 2 - 2)
-        val tail = p.takeLast(max / 2 - 2)
-        return "$head…$tail"
-    }
 }

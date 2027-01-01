@@ -64,7 +64,6 @@ import kotlin.time.Duration.Companion.milliseconds
 fun ApiScreen(container: AppContainer) {
     val settings by container.settings.state.collectAsState()
     val engine by container.engine.state.collectAsState()
-    val scope = rememberCoroutineScope()
     val clipText = rememberClipText()
 
     var portText by remember(settings.serverPort) { mutableStateOf(settings.serverPort.toString()) }

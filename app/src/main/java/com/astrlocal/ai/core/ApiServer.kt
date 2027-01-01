@@ -21,13 +21,11 @@ class ApiServer(
     private val appName: String = "AstrLocal"
 ) : NanoHTTPD("0.0.0.0", store.value.serverPort) {
 
-    data class Status(val running: Boolean, val port: Int, val lanUrl: String, val localUrl: String, val requests: Long)
 
     private val counter = AtomicLong(0)
     private val startedAt = AtomicLong(0)
 
     val requests: Long get() = counter.get()
-    val uptimeMs: Long get() = if (startedAt.get() == 0L) 0 else System.currentTimeMillis() - startedAt.get()
 
     val lanUrl: String
         get() = "http://${Net.localIpv4() ?: "127.0.0.1"}:${store.value.serverPort}"
@@ -391,6 +389,5 @@ class ApiServer(
     }
 
     companion object {
-        const val DEFAULT_PORT = 8100
     }
 }

@@ -94,7 +94,6 @@ class BotCore(
     private var httpServer: BotHttpServer? = null
     private var cronJob: kotlinx.coroutines.Job? = null
 
-    val httpPort: Int get() = settings.value.botPort
 
     companion object {
         private const val MAX_HISTORY = 16
@@ -214,10 +213,6 @@ class BotCore(
 
     fun platformRuntime(id: String): BotPlatform? = runtimes[id]
 
-    fun stopOne(id: String) {
-        runtimes.remove(id)?.stop()
-        store.setPlatformEnabled(id, false)
-    }
 
     fun log(level: String, text: String) {
         _logs.value = (listOf(BotLog(System.currentTimeMillis(), level, text)) + _logs.value).take(200)
@@ -803,7 +798,7 @@ class BotCore(
     }
 
     /**
-     * /api GET <url> [body] · /api POST <url> {json}
+     * `/api GET <url> [body] · /api POST <url> {json}`
      * 直接打一个 HTTP 接口，把状态码、耗时、响应体整理回来。
      */
     private suspend fun apiCommand(arg: String): String {

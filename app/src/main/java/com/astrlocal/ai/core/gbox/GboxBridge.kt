@@ -326,13 +326,6 @@ object GboxBridge {
         }
     }
 
-    /** modelId 支持 "gemini" / "chatgpt" / "gbox:gemini"。 */
-    suspend fun askByModel(
-        context: Context,
-        modelId: String,
-        prompt: String,
-        timeoutMs: Long = 90_000L
-    ): String? = ask(context, normalizeId(modelId), prompt, timeoutMs)
 
     // ------------------------------------------------------------------ 内部
 

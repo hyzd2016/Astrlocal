@@ -17,7 +17,6 @@ data class ChatMessage(
     val meta: String = ""
 ) {
     val isUser: Boolean get() = role == "user"
-    val isAssistant: Boolean get() = role == "assistant"
 }
 
 data class ChatSession(
@@ -122,16 +121,6 @@ class ChatStore(context: Context) {
         persist()
     }
 
-    fun exportMarkdown(session: ChatSession): String = buildString {
-        appendLine("# ${session.title}")
-        appendLine()
-        session.messages.forEach {
-            appendLine(if (it.isUser) "**我**" else "**AI**")
-            appendLine()
-            appendLine(it.content)
-            appendLine()
-        }
-    }
 
     // ------------------------------------------------------------------ persist
 

@@ -77,7 +77,7 @@ class UpdateChecker(context: Context) {
                     .build()
                 http.newCall(request).execute().use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    val obj = JSONObject(resp.body.string().orEmpty())
+                    val obj = JSONObject(resp.body.string())
                     val single = obj.optString("downloadUrl").orEmpty()
                     val list = obj.optJSONArray("downloadUrls")
                     val urls = ArrayList<String>()

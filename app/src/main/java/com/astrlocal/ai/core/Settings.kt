@@ -110,13 +110,6 @@ class SettingsStore(context: Context) {
         write(next)
     }
 
-    fun ensureKey(): String {
-        val keys = _state.value.apiKeys
-        if (keys.isNotEmpty()) return keys.first()
-        val generated = newKey()
-        update { it.copy(apiKeys = listOf(generated)) }
-        return generated
-    }
 
     fun addKey(): String {
         val generated = newKey()

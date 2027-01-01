@@ -169,7 +169,6 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val clipText = rememberClipText()
-    val agentSteps by container.agent.steps.collectAsState()
     val agentRunning by container.agent.running.collectAsState()
     val agentStatus by container.agent.status.collectAsState()
 
