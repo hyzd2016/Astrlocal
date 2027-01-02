@@ -1,14 +1,14 @@
 {
-  "version": "2.3.0",
-  "versionCode": 30,
-  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk",
+  "version": "2.4.0",
+  "versionCode": 31,
+  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
   "downloadUrls": [
-    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk",
-    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk",
-    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk",
-    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk",
-    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.3.0/AstrLocal-2.3.0.apk"
+    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk"
   ],
-  "releaseNotes": "新增消息平台 QQ / SnowLuma：OneBot v11 正向 WebSocket，App 主动连 SnowLuma 的 ws 服务器（填 ws://主机:端口 + token），不需要公网回调；支持私聊、群聊、图片/表情包，可选自动同意好友与入群请求。「鲸鲸」人格改为贴吧风格的日常聊天人格。云端模型新增 API 协议选择：OpenAI Chat Completions / OpenAI Responses / Anthropic Messages。收消息格式改为 [昵称 (openid)] 内容。同步上游 2.2.0：机器人网络调用（读链接、/fetch、/api）、上传表情包闪退修复。",
+  "releaseNotes": "接入内置 CPython：机器人新增 /py（别名 /python、/python3）在 App 进程内直接执行 Python 代码（60 秒超时，与 /sh 共用「机器人沙箱」开关），空参数返回用法、版本与已装第三方包；开发环境的 Python 探测改为真实启动结果。按 IDE 检查清理一批冗余代码并删除已废弃的 Sandbox.kt。版本号升至 2.4.0。",
   "forceUpdate": false
 }

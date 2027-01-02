@@ -2,6 +2,16 @@
 
 AstrLocal 各版本的更新说明（从 README 抽出，按版本从新到旧排列）。
 
+## 2.4.0 更新（内置 CPython 接上机器人 + 冗余清理）
+
+| 项目 | 说明 |
+| --- | --- |
+| `/py` | 机器人新增 `/py <代码>`（别名 `/python`、`/python3`）：在 App 进程内 CPython 里执行，不 fork、不过 shell；代码前自动拼 `PyRuntime.PRELUDE`；空参返回用法、版本与已装第三方包；与 `/sh` 共用「机器人沙箱」开关；超时 60 秒（守护线程 + Future） |
+| 开发环境 | `DevKit.tools()` 的 python / python3 探测改为按 `PyRuntime.version` 的真实启动结果，界面显示正确 |
+| 清理 | 按 IDE 检查清理死代码：删除已废弃的 `core/Sandbox.kt`、无引用字段/函数（`Builtins.Effort.DEFAULT`、`ChatScreen.pct` 等），去掉恒同参数的形参、统一常量（`TAP_MS`、`CLIP_UTF8_BYTES`、`MAX_CHARS` 等） |
+| README | 脚本与机器人指令补上 `/sh` 与 `/py` |
+| 版本号 | 升级到 2.4.0（versionCode 31） |
+
 ## 2.3.0 更新（SnowLuma 平台 + 鲸鲸人格重写）
 
 | 项目 | 说明 |
