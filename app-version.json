@@ -1,0 +1,14 @@
+{
+  "version": "2.4.0",
+  "versionCode": 31,
+  "downloadUrl": "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+  "downloadUrls": [
+    "https://gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://v4.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://v6.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://cdn.gh-proxy.org/https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk",
+    "https://github.com/hyzd2016/Astrlocal/releases/download/v2.4.0/AstrLocal-2.4.0.apk"
+  ],
+  "releaseNotes": "接入内置 CPython：机器人新增 /py（别名 /python、/python3）在 App 进程内直接执行 Python 代码（60 秒超时，与 /sh 共用「机器人沙箱」开关），空参数返回用法、版本与已装第三方包；开发环境的 Python 探测改为真实启动结果。按 IDE 检查清理一批冗余代码并删除已废弃的 Sandbox.kt。版本号升至 2.4.0。",
+  "forceUpdate": false
+}
