@@ -92,7 +92,7 @@ class AgentRunner(private val container: AppContainer) {
                     append("\n现在请输出下一步的动作，只输出一个 JSON 对象。")
                 }
 
-                val raw = generate(SYSTEM, userPrompt)
+                val raw = generate(userPrompt)
                 val json = extractJson(raw)
                 if (json == null) {
                     // 模型没按格式来：把它当成最终答复，省得死循环
@@ -130,12 +130,12 @@ class AgentRunner(private val container: AppContainer) {
 
     // ---------------------------------------------------------------- 模型调用
 
-    private suspend fun generate(system: String, user: String): String {
+    private suspend fun generate(user: String): String {
         val remote = container.activeRemote
         return if (remote != null) {
             container.remote.chat(
                 ep = remote,
-                systemPrompt = system,
+                systemPrompt = SYSTEM,
                 messages = listOf("user" to user),
                 temperature = 0.2f,
                 maxTokens = 512,
@@ -145,7 +145,7 @@ class AgentRunner(private val container: AppContainer) {
             val s = container.settings.value.copy(
                 maxTokens = 512,
                 temperature = 0.2f,
-                systemPrompt = system
+                systemPrompt = SYSTEM
             )
             val [text, _] = container.engine.generate(
                 listOf(ChatMessage(role = "user", content = user)), s

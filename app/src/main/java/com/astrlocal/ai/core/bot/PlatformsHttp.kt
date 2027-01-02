@@ -69,7 +69,10 @@ private fun clipText(text: String, max: Int): String =
     if (text.length <= max) text else text.take(max - 1) + "…"
 
 /** 按 UTF-8 字节数截断（企业微信 text 上限 2048 字节，中文一个字 3 字节）。 */
-private fun clipUtf8(text: String, maxBytes: Int): String {
+private const val CLIP_UTF8_BYTES = 2000
+
+private fun clipUtf8(text: String): String {
+    val maxBytes = CLIP_UTF8_BYTES
     if (text.toByteArray(Charsets.UTF_8).size <= maxBytes) return text
     var used = 0
     val out = StringBuilder()
@@ -570,7 +573,7 @@ class WeComPlatform(config: PlatformConfig, http: OkHttpClient) : HttpInboundPla
             if (url.isBlank() || text.isBlank()) return false
             val payload = JSONObject()
                 .put("msgtype", "text")
-                .put("text", JSONObject().put("content", clipUtf8(text, 2000)))
+                .put("text", JSONObject().put("content", clipUtf8(text)))
                 .toString()
             val reply = postJson(url, payload) ?: return false
             val json = reply.json()

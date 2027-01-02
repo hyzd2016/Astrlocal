@@ -160,8 +160,9 @@ class SnowLumaPlatform(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (running && gen == generation) {
-                    val why = if (response?.code == 401 || response?.code == 403) {
-                        "Access Token 不正确（HTTP ${response?.code}）"
+                    val code = response?.code
+                    val why = if (code == 401 || code == 403) {
+                        "Access Token 不正确（HTTP $code）"
                     } else {
                         t.message?.take(100) ?: "未知原因"
                     }

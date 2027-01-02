@@ -9,7 +9,6 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
-import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -23,6 +22,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * 手机操控执行层：dump 把屏幕读成带序号的清单，tap/input/swipe 按序号或坐标操作。
  * 节点操作全部在主线程执行；所有失败一律返回 false，不向上抛异常。
  */
+private const val TAP_MS = 60L
+
 object Automation {
 
     /** 服务是否已连接。 */
@@ -123,7 +124,7 @@ object Automation {
     suspend fun tap(index: Int): Boolean = runCatching {
         val item = itemAt(index) ?: return@runCatching false
         // 先按坐标手势点，兼容那些可点区域画在子节点上的控件
-        if (pressAt(item.x, item.y, 60L)) return@runCatching true
+        if (pressAt(item.x, item.y)) return@runCatching true
         // 手势失败再退回节点 ACTION_CLICK
         clickNode(index)
     }.getOrDefault(false)
@@ -132,7 +133,7 @@ object Automation {
         val q = text.trim()
         if (q.isEmpty()) return@runCatching false
         val pt = withContext(Dispatchers.Main) { findTextCenter(q) }
-        if (pt != null && pressAt(pt.first, pt.second, 60L)) return@runCatching true
+        if (pt != null && pressAt(pt.first, pt.second)) return@runCatching true
         clickTextNode(q)
     }.getOrDefault(false)
 
@@ -382,7 +383,7 @@ object Automation {
 
     // ---------- 内部：手势 ----------
 
-    private suspend fun pressAt(x: Int, y: Int, durationMs: Long): Boolean {
+    private suspend fun pressAt(x: Int, y: Int): Boolean {
         val [w, h] = screenSize()
         if (w < 8 || h < 8) return false
         val px = x.coerceIn(2, w - 3).toFloat()
@@ -390,9 +391,9 @@ object Automation {
         val path = Path()
         path.moveTo(px, py)
         val g = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0L, durationMs.coerceIn(1L, 5000L)))
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, TAP_MS))
             .build()
-        return dispatchWait(g, durationMs + 2000L)
+        return dispatchWait(g, TAP_MS + 2000L)
     }
 
     /** 派发手势并等回调，超时或未提交都算失败。 */

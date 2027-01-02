@@ -64,7 +64,6 @@ object Effort {
 
     const val MIN = 1
     const val MAX = 5
-    const val DEFAULT = 3
 
     data class Band(val level: Int, val title: String, val hint: String)
 

@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.astrlocal.ai.core.AppContainer
-import com.astrlocal.ai.core.plugin.BlenderScript
 import com.astrlocal.ai.core.plugin.BuiltinKind
 import com.astrlocal.ai.core.plugin.Effort
 import com.astrlocal.ai.core.plugin.WhalePersona
@@ -212,20 +211,15 @@ fun BuiltinPluginsSection(container: AppContainer) {
                 .padding(10.dp)
         )
         Spacer(Modifier.height(8.dp))
-        CopyHint("复制一条示例", "/blender 立方体 2 球 圆环")
+        val clip = rememberClipText()
+        val ctx = LocalContext.current
+        TextButton(onClick = {
+            clip("/blender 立方体 2 球 圆环")
+            Toast.makeText(ctx, "已复制：/blender 立方体 2 球 圆环", Toast.LENGTH_SHORT).show()
+        }) { Text("复制一条示例", style = MaterialTheme.typography.labelMedium, color = Palette.Teal) }
     }
 
     DividerLine(Modifier.padding(vertical = 6.dp))
-}
-
-@Composable
-private fun CopyHint(label: String, text: String) {
-    val clipText = rememberClipText()
-    val context = LocalContext.current
-    TextButton(onClick = {
-        clipText(text)
-        Toast.makeText(context, "已复制：$text", Toast.LENGTH_SHORT).show()
-    }) { Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Teal) }
 }
 
 /**
@@ -292,4 +286,3 @@ fun EffortDialog(container: AppContainer, onDismiss: () -> Unit) {
         }
     )
 }
-

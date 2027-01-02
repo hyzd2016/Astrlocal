@@ -18,7 +18,10 @@ class App : Application() {
         FairMemoryAdapter.initialize(this)
         FairMemoryAdapter.setListener(object : FairMemoryAdapter.Listener {
             override fun onTrimMemory(): String = container.onFairMemoryTrim()
-            override fun onKillMemory(): String = container.onFairMemoryKill()
+            override fun onKillMemory(): String {
+                container.onFairMemoryKill()
+                return "saved"
+            }
         })
     }
 }

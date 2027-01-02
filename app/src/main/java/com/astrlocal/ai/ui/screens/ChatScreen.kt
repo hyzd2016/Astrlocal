@@ -115,7 +115,6 @@ import com.astrlocal.ai.ui.rememberClipText
 import com.astrlocal.ai.ui.theme.Palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -1608,5 +1607,3 @@ private fun AttachOption(
     }
 }
 
-@Suppress("unused")
-private fun pct(v: Float): String = String.format(Locale.US, "%.0f%%", v * 100)

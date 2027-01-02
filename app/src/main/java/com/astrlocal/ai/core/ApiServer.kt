@@ -388,6 +388,4 @@ class ApiServer(
         override fun available(): Int = if (pos < current.size) current.size - pos else 0
     }
 
-    companion object {
-    }
 }

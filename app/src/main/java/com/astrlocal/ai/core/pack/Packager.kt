@@ -120,8 +120,29 @@ class Packager(private val context: Context) {
         deleteRec(extractDir)
         extractDir.mkdirs()
 
+        // zip 只有这一个调用点（参数就是上面这两个变量），做成零参局部函数直接捕获
+        fun unzipInto() {
+            val root = extractDir.canonicalPath
+            ZipInputStream(tmp.inputStream().buffered()).use { zis ->
+                while (true) {
+                    val entry = zis.nextEntry ?: break
+                    val outFile = File(extractDir, entry.name)
+                    if (!outFile.canonicalPath.startsWith(root)) {
+                        throw IllegalStateException("压缩包路径非法: ${entry.name}")
+                    }
+                    if (entry.isDirectory) {
+                        outFile.mkdirs()
+                    } else {
+                        outFile.parentFile?.mkdirs()
+                        outFile.outputStream().use { zis.copyTo(it) }
+                    }
+                    zis.closeEntry()
+                }
+            }
+        }
+
         when {
-            looksLikeZip(tmp) -> unzip(tmp, extractDir)
+            looksLikeZip(tmp) -> unzipInto()
             looksLikeAr(tmp) -> {
                 extractDeb(tmp, extractDir)
                 if (id == "jdk") installTermuxDeps(url, extractDir, onProgress)
@@ -250,26 +271,6 @@ class Packager(private val context: Context) {
     }
 
     // ---------------- zip / deb / tar ----------------
-
-    private fun unzip(zip: File, dest: File) {
-        val root = dest.canonicalPath
-        ZipInputStream(zip.inputStream().buffered()).use { zis ->
-            while (true) {
-                val entry = zis.nextEntry ?: break
-                val outFile = File(dest, entry.name)
-                if (!outFile.canonicalPath.startsWith(root)) {
-                    throw IllegalStateException("压缩包路径非法: ${entry.name}")
-                }
-                if (entry.isDirectory) {
-                    outFile.mkdirs()
-                } else {
-                    outFile.parentFile?.mkdirs()
-                    outFile.outputStream().use { zis.copyTo(it) }
-                }
-                zis.closeEntry()
-            }
-        }
-    }
 
     /** deb = ar 归档，里面 data.tar.xz 是实际内容 */
     private fun extractDeb(deb: File, dest: File) {

@@ -178,7 +178,7 @@ class WebSearch(
         // 不少实例把 JSON 接口关了，会返回 html —— JSONObject 解析失败就当没有结果
         val arr = runCatching { JSONObject(text).optJSONArray("results") }.getOrNull()
             ?: return emptyList()
-        return collect(arr, limit, "title", "url", "content")
+        return collect(arr, limit, "content")
     }
 
     // --------------------------------------------------------------------- Tavily
@@ -202,7 +202,7 @@ class WebSearch(
         } ?: return emptyList()
         val arr = runCatching { JSONObject(text).optJSONArray("results") }.getOrNull()
             ?: return emptyList()
-        return collect(arr, limit, "title", "url", "content")
+        return collect(arr, limit, "content")
     }
 
     // ---------------------------------------------------------------------- Brave
@@ -224,7 +224,7 @@ class WebSearch(
         val arr = runCatching {
             JSONObject(text).optJSONObject("web")?.optJSONArray("results")
         }.getOrNull() ?: return emptyList()
-        return collect(arr, limit, "title", "url", "description")
+        return collect(arr, limit, "description")
     }
 
     // --------------------------------------------------------------------- 公共
@@ -233,17 +233,15 @@ class WebSearch(
     private fun collect(
         arr: JSONArray,
         limit: Int,
-        titleKey: String,
-        urlKey: String,
         snippetKey: String
     ): List<WebHit> {
         val out = ArrayList<WebHit>(limit)
         for (i in 0 until arr.length()) {
             if (out.size >= limit) break
             val o = arr.optJSONObject(i) ?: continue
-            val url = o.optString(urlKey).trim()
+            val url = o.optString("url").trim()
             if (url.isEmpty()) continue
-            val title = clean(o.optString(titleKey)).ifBlank { url }
+            val title = clean(o.optString("title")).ifBlank { url }
             out += WebHit(title, url, clean(o.optString(snippetKey)))
         }
         return out

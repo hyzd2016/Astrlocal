@@ -200,7 +200,7 @@ object Files {
         withContext(Dispatchers.IO) {
             runCatching {
                 val name = queryName(context, uri)
-                val bytes = readPrefix(context, uri, MAX_CHARS * 4) ?: return@runCatching null
+                val bytes = readPrefix(context, uri) ?: return@runCatching null
                 val text = String(bytes, StandardCharsets.UTF_8)
 
                 // 扩展名白名单外，用控制字符比例判断是否二进制
@@ -234,7 +234,8 @@ object Files {
     }
 
     /** 只读前 limit 字节，避免大文件全量读入。 */
-    private fun readPrefix(context: Context, uri: Uri, limit: Int): ByteArray? {
+    private fun readPrefix(context: Context, uri: Uri): ByteArray? {
+        val limit = MAX_CHARS * 4
         val input: InputStream = context.contentResolver.openInputStream(uri) ?: return null
         return input.use { ins ->
             val buf = ByteArrayOutputStream()

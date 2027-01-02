@@ -106,11 +106,10 @@ class AppContainer(context: Context) {
     }
 
     /** KILL（系统即将结束进程）：保存现场——会话记忆落盘，返回回执。 */
-    fun onFairMemoryKill(): String {
+    fun onFairMemoryKill() {
         runCatching { bot.flushMemory() }
             .onFailure { engine.log("公平运存 KILL：会话记忆落盘失败：${it.message}") }
         engine.log("公平运存 KILL：现场已保存")
-        return "saved"
     }
 
     /** 网络校时：启动时一次，之后每 30 分钟一次（系统时钟跑偏时模型就会说错日期）。 */
