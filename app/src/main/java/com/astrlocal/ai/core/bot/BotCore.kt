@@ -19,6 +19,7 @@ import com.astrlocal.ai.core.plugin.BotPluginBridge
 import com.astrlocal.ai.core.plugin.CustomPlugin
 import com.astrlocal.ai.core.plugin.Effort
 import com.astrlocal.ai.core.plugin.WhalePersona
+import com.astrlocal.ai.core.py.PyRuntime
 import com.astrlocal.ai.core.sandbox.ProotSandbox
 import com.astrlocal.ai.core.vision.Vision
 import fi.iki.elonen.NanoHTTPD
@@ -40,6 +41,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 
 data class BotLog(val at: Long, val level: String, val text: String) {
@@ -706,6 +709,9 @@ class BotCore(
             // 沙箱（所有消息平台共用）：/sh 在手机内置 Alpine 沙箱里执行命令
             "sh", "shell", "exec", "沙箱", "运行" -> sandboxCommand(arg)
 
+            // 内置 CPython（Chaquopy）：/py 在 App 进程内直接跑 Python，不用装 Termux
+            "py", "python", "python3" -> pyCommand(arg)
+
             "time", "时间" -> Clock.stamp() + "\n（" + Clock.human() + "）\n时间来源：" + Clock.state.value.source
 
             "calc", "算" -> if (pluginOn("cmd_calc")) {
@@ -749,6 +755,43 @@ class BotCore(
             append("退出码 ").append(code).append('\n')
             append(if (body.isBlank()) "（无输出）" else body.take(3200))
             if (truncated) append("\n…（输出过长，已截断）")
+        }
+    }
+
+    // ------------------------------------------------------------------ 内置 CPython（Chaquopy）
+
+    /**
+     * /py <代码>：在 App 进程内的 CPython 里直接执行 —— 不 fork 进程、不经过 shell，
+     * 所以 targetSdk 29+ 的 noexec 限制管不到它。和 /sh 共用「机器人沙箱」那个开关。
+     */
+    private suspend fun pyCommand(arg: String): String = withContext(Dispatchers.IO) {
+        if (!settings.value.botSandboxEnabled) {
+            return@withContext "机器人沙箱关着，到「设置 → 网络调用（机器人）」打开「沙箱」（/sh 和 /py 都归它管）。"
+        }
+        if (arg.isBlank()) {
+            val ver = runCatching { PyRuntime.version(context) }.getOrDefault("未知")
+            return@withContext buildString {
+                append("用法：/py <Python 代码>\n")
+                append("在 App 内置的 CPython 里直接跑（").append(ver).append("），不用装 Termux。\n")
+                append("已装第三方包：").append(PyRuntime.packages().joinToString(" / ")).append('\n')
+                append("sys / os / json / math / random / re / time / datetime 已预先导入。\n")
+                append("例：/py print(2**0.5)\n")
+                append("    /py import requests;print(requests.get('https://example.com').status_code)\n")
+                append("输出最多返回 3000 字，超时 60 秒。")
+            }
+        }
+        val code = PyRuntime.PRELUDE + "\n" + arg
+        // 用守护线程而不是协程：Chaquopy 的 exec 是阻塞的、没法取消，只有把等待做成
+        // 超时才不会把整个机器人卡死（超时后那条线程自己跑完就散，守护线程不拦进程退出）。
+        val task = FutureTask { PyRuntime.run(context, code) }
+        Thread(task, "bot-py").apply { isDaemon = true }.start()
+        val r = runCatching { task.get(60, TimeUnit.SECONDS) }.getOrNull()
+            ?: return@withContext "执行超时（60 秒）。进程内的 Python 没法强杀，脚本可能还在后台跑。"
+        buildString {
+            if (!r.ok) append("执行出错\n")
+            append("退出状态：").append(if (r.ok) "正常" else "异常").append(" · 耗时 ").append(r.ms).append(" ms\n")
+            append(if (r.stdout.isBlank()) "（无输出）" else r.stdout.take(3000))
+            if (r.stderr.isNotBlank()) append("\n--- stderr ---\n").append(r.stderr.take(1200))
         }
     }
 
@@ -975,6 +1018,7 @@ class BotCore(
         append("/api GET 地址 / /api POST 地址 {json} 直连 HTTP 接口\n")
         if (settings.value.botSandboxEnabled) {
             append("/sh 命令 在手机 Alpine 沙箱里执行（写代码 / 装软件 / 办公，文件放到 /workspace）\n")
+            append("/py 代码 用 App 内置的 CPython 直接跑一段 Python（不用装 Termux）\n")
         }
         // 自定义插件（含内置的 /天气）——之前这里漏了，用户以为插件没生效
         val customs = plugins?.store?.plugins?.value.orEmpty().filter { it.enabled }

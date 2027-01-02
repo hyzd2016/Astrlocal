@@ -14,7 +14,7 @@ AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 - 版本：2.3.0（versionCode 30）
 - 最低系统：Android 8.0（API 26），支持 **arm64-v8a / armeabi-v7a / x86_64 / x86**
 - 推理：llama.cpp b13880 静态库 + JNI 进程内运行（CPU，纯离线）
-- 脚本：内置 CPython 3.11（Chaquopy 17.2.0，libpython3.11.so 在 APK 内，四 ABI 都有）
+- 脚本：内置 CPython 3.11（Chaquopy 17.2.0，libpython3.11.so 在 APK 内，四 ABI 都有），机器人里用 `/py` 直接跑
 - 沙箱：内置 PRoot 5.1 + Alpine 3.20 minirootfs（4 MB，随包）
 - 构建：AGP 9.5.3（内置 Kotlin）· Gradle 9.9.4 · Kotlin 2.5.0 · JDK 17
 
@@ -65,6 +65,7 @@ AI 机器人主机，并对局域网/公网暴露 OpenAI 兼容接口。
 
 `/help` `/ping` `/reset` `/persona [名字]` `/kb 关键词` `/stats` `/agents`
 `/model` `/time` `/calc 表达式` `/ask 子代理 问题` `/whoami`
+`/sh 命令` 在手机内置 Alpine 沙箱里执行 · `/py 代码` 用内置 CPython 跑一段 Python
 ## Cloudflare Tunnel
 
 - **临时地址**：接口页 → 公网访问 → 「一键开启临时地址」，几十秒后拿到 `https://xxx.trycloudflare.com`，直接转发到本机 API 端口。关闭应用即失效，适合临时分享。

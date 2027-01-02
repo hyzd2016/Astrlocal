@@ -1,5 +1,7 @@
 package com.astrlocal.ai.core.dev
 
+import android.content.Context
+import com.astrlocal.ai.core.py.PyRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -89,13 +91,22 @@ object DevKit {
         RunResult(code, out.toString().trim(), System.currentTimeMillis() - started)
     }
 
-    /** 系统里有哪些常用工具（给界面显示「能不能用」）。 */
-    suspend fun tools(): List<Pair<String, Boolean>> = withContext(Dispatchers.IO) {
-        val wanted = listOf("sh", "ls", "cat", "grep", "sed", "awk", "tar", "unzip", "gzip", "find", "python", "python3", "git")
-        wanted.map { bin ->
+    /**
+     * 系统里有哪些常用工具（给界面显示「能不能用」）。
+     *
+     * python / python3 不走 `command -v`：APK 里内置了 CPython（Chaquopy，libpython3.11.so
+     * 在 lib/<abi> 里），进程内直接跑，shell 的 PATH 里当然找不到它 —— 但它是真能用的，
+     * 所以这两个按 PyRuntime 的实际启动结果来报。
+     */
+    suspend fun tools(context: Context): List<Pair<String, Boolean>> = withContext(Dispatchers.IO) {
+        suspend fun probe(bin: String): Pair<String, Boolean> {
             val r = run("command -v $bin", 4000)
-            bin to (r.ok && r.output.isNotBlank())
+            return bin to (r.ok && r.output.isNotBlank())
         }
+        val pythonOk = runCatching { !PyRuntime.version(context).contains("启动失败") }.getOrDefault(false)
+        listOf("sh", "ls", "cat", "grep", "sed", "awk", "tar", "unzip", "gzip", "find").map { probe(it) } +
+            listOf("python" to pythonOk, "python3" to pythonOk) +
+            listOf("git").map { probe(it) }
     }
 
     /** 把目录打成 zip，返回 (文件, 条目数)。 */

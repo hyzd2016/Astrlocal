@@ -93,7 +93,7 @@ fun DevScreen(container: AppContainer) {
     }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        tools = DevKit.tools()
+        tools = DevKit.tools(context)
     }
 
     LazyColumn(
